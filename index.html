@@ -224,8 +224,23 @@ input:focus, textarea:focus { box-shadow: 0 0 0 2px var(--accent-soft); }
 
 <div id="auth-screen">
   <div class="logo-circle"><span>MDS</span></div><div class="auth-title">MDS</div><div class="auth-sub" id="auth-sub">Мессенджер нового поколения</div>
+  <div id="auth-lang-picker" style="display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;justify-content:center;">
+    <button type="button" class="auth-lang-btn" data-lang="ru" onclick="setLang('ru')" style="padding:8px 14px;border-radius:20px;background:var(--bg3);border:1px solid var(--border);font-size:13px;font-weight:600;">RU</button>
+    <button type="button" class="auth-lang-btn" data-lang="en" onclick="setLang('en')" style="padding:8px 14px;border-radius:20px;background:var(--bg3);border:1px solid var(--border);font-size:13px;font-weight:600;">EN</button>
+    <button type="button" class="auth-lang-btn" data-lang="tt" onclick="setLang('tt')" style="padding:8px 14px;border-radius:20px;background:var(--bg3);border:1px solid var(--border);font-size:13px;font-weight:600;">Tat</button>
+  </div>
   <div class="auth-form" id="login-form"><input type="text" id="login-user" placeholder="Юзернейм"><input type="password" id="login-pass" placeholder="Пароль"><button class="btn-primary" id="btn-login" onclick="doLogin()">Войти</button></div>
-  <div class="auth-form hidden" id="reg-form"><input type="text" id="reg-user" placeholder="Юзернейм (a-z, 0-9, _)"><input type="text" id="reg-name" placeholder="Имя"><input type="text" id="reg-surname" placeholder="Фамилия"><input type="password" id="reg-pass" placeholder="Пароль"><button class="btn-primary" id="btn-reg" onclick="doRegister()">Создать аккаунт</button></div>
+  <div class="auth-form hidden" id="reg-form">
+    <input type="text" id="reg-user" placeholder="Юзернейм (a-z, 0-9, _)">
+    <input type="text" id="reg-name" placeholder="Имя">
+    <input type="text" id="reg-surname" placeholder="Фамилия">
+    <input type="password" id="reg-pass" placeholder="Пароль">
+    <label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--text2);cursor:pointer;line-height:1.35;">
+      <input type="checkbox" id="reg-terms" style="width:18px;height:18px;margin-top:2px;flex-shrink:0;accent-color:var(--accent);">
+      <span id="reg-terms-text">Я принимаю <a href="#" onclick="event.preventDefault();openLegal('terms')" style="color:var(--accent);text-decoration:underline;">Пользовательское соглашение</a> и <a href="#" onclick="event.preventDefault();openLegal('privacy')" style="color:var(--accent);text-decoration:underline;">Политику конфиденциальности</a></span>
+    </label>
+    <button class="btn-primary" id="btn-reg" onclick="doRegister()">Создать аккаунт</button>
+  </div>
   <div class="auth-switch" id="auth-switch">Нет аккаунта? <span onclick="toggleAuth()">Зарегистрироваться</span></div>
 </div>
 <div class="creator-footer">creator Давид Сибгатуллин</div>
@@ -276,7 +291,7 @@ input:focus, textarea:focus { box-shadow: 0 0 0 2px var(--accent-soft); }
     <button class="circle-rec-btn" id="circle-rec-btn" onclick="toggleCircleRecord()">
       <div class="rec-inner"></div>
     </button>
-    <div style="color:#aaa;font-size:13px;">Нажми для записи · макс. 60 сек</div>
+    <div style="color:#aaa;font-size:13px;">Нажми для записи · макс. 15 сек</div>
   </div>
 </div>
     </div>
@@ -331,6 +346,8 @@ input:focus, textarea:focus { box-shadow: 0 0 0 2px var(--accent-soft); }
 
 <div class="modal-bg" id="wallpaper-modal"><div class="modal"><span class="close-x" onclick="closeModal('wallpaper-modal')">×</span><h2>Обои чата</h2><p style="font-size:13px;color:var(--text2);margin-bottom:10px;">Меняется только у вас.</p><div class="wallpaper-grid" id="wallpaper-grid"></div></div></div>
 
+<div class="modal-bg" id="legal-modal"><div class="modal" style="max-width:480px;max-height:85vh;overflow-y:auto;"><span class="close-x" onclick="closeModal('legal-modal')">×</span><h2 id="legal-title">Документ</h2><div id="legal-body" style="font-size:14px;line-height:1.55;color:var(--text2);"></div><div class="btn-row" style="margin-top:16px;"><button class="btn-primary" style="width:100%;" onclick="closeModal('legal-modal')">Понятно</button></div></div></div>
+
 <div class="modal-bg" id="create-modal"><div class="modal"><span class="close-x" onclick="closeModal('create-modal')">×</span><h2 id="create-title">Новый чат</h2><div id="create-body"></div></div></div>
 
 <div class="modal-bg" id="admin-login-modal"><div class="modal"><span class="close-x" onclick="closeModal('admin-login-modal')">×</span><h2>Админ-панель</h2><label>Код</label><input type="password" id="admin-code" onkeydown="if(event.key==='Enter')checkAdminCode()"><div class="btn-row"><button class="btn-cancel" onclick="closeModal('admin-login-modal')">Отмена</button><button class="btn-primary" onclick="checkAdminCode()">Войти</button></div></div></div>
@@ -368,9 +385,104 @@ firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
 
+// var + window — без TDZ, доступно с начала скрипта (в т.ч. из applyLang/toggleAuth)
+var isRegister = false;
+var lang = 'ru';
+var fontSize = 15;
+var currentUser = null;
+var currentChatId = null;
+var currentTab = 'chats';
+try { window.isRegister = isRegister; } catch (e) {}
+var chatsCache = [];
+var usersCache = [];
+var unsubChats = null;
+var unsubMsgs = null;
+var unsubProfile = null;
+var replyToMsgData = null;
+var editingMsgId = null;
+var longPressTimer = null;
+var currentMsgMenuData = null;
+var mediaRecorder = null;
+var audioChunks = [];
+var recordingStart = 0;
+var recTimerInterval = null;
+var isRecording = false;
+var circleStream = null;
+var circleRecorder = null;
+var circleChunks = [];
+var isCircleRecording = false;
+var circleStartTime = 0;
+var circleTimerInterval = null;
+var notifPermissionAsked = false;
+var knownMsgIds = typeof Set !== 'undefined' ? new Set() : {};
+var msgsInitialized = false;
+var presenceInterval = null;
+var adminListenersAttached = false;
+var unsubPassReq = null;
+var _memStore = {};
+
+function safeGet(key, fallback) {
+  try {
+    var ls = null;
+    try { ls = window.localStorage; } catch (e1) { ls = null; }
+    if (ls) {
+      var v = ls.getItem(key);
+      if (v !== null && v !== undefined) return v;
+    }
+  } catch (e) {}
+  return Object.prototype.hasOwnProperty.call(_memStore, key) ? _memStore[key] : fallback;
+}
+function safeSet(key, value) {
+  _memStore[key] = String(value);
+  try {
+    var ls = null;
+    try { ls = window.localStorage; } catch (e1) { ls = null; }
+    if (ls) ls.setItem(key, String(value));
+  } catch (e) {}
+}
+
+// Persistence: на file:// / sandbox / null origin LOCAL даёт SecurityError — сразу NONE
+(function setupAuthPersistence() {
+  function useNone() {
+    try { return auth.setPersistence(firebase.auth.Auth.Persistence.NONE); } catch (e) { return Promise.resolve(); }
+  }
+  function useLocal() {
+    try { return auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch (e) { return useNone(); }
+  }
+  var originOk = false;
+  try {
+    var o = (typeof location !== 'undefined' && location.origin) ? location.origin : '';
+    originOk = !!o && o !== 'null' && o.indexOf('http') === 0;
+  } catch (e) { originOk = false; }
+  var storageOk = false;
+  try {
+    var ls = window.localStorage;
+    var t = '__mds_t';
+    ls.setItem(t, '1');
+    ls.removeItem(t);
+    storageOk = true;
+  } catch (e) { storageOk = false; }
+  if (originOk && storageOk) {
+    useLocal().catch(function () { useNone(); });
+  } else {
+    useNone();
+  }
+})();
+
+lang = safeGet('mds_lang', 'ru') || 'ru';
+fontSize = parseInt(safeGet('mds_font', '15') || '15', 10) || 15;
+
 const I18N = {
   ru: {
     authSub:"Мессенджер нового поколения", login:"Войти", reg:"Создать аккаунт", noAcc:"Нет аккаунта? ", hasAcc:"Есть аккаунт? ", regLink:"Зарегистрироваться", logLink:"Войти",
+    ph_user:"Юзернейм", ph_pass:"Пароль", ph_reg_user:"Юзернейм (a-z, 0-9, _)", ph_name:"Имя", ph_surname:"Фамилия",
+    terms_accept_prefix:"Я принимаю ", terms_link:"Пользовательское соглашение", terms_and:" и ", privacy_link:"Политику конфиденциальности",
+    terms_title:"Пользовательское соглашение", privacy_title:"Политика конфиденциальности",
+    loading:"Загрузка...", fill_fields:"Введите данные", bad_login:"Неверный логин или пароль",
+    need_terms:"Примите соглашение и политику конфиденциальности", user_taken:"Юзернейм занят",
+    account_created:"Аккаунт создан!", fill_name_pass:"Заполните имя и пароль",
+    pass_min:"Пароль должен быть не менее 6 символов",
+    username_rules:"Юзернейм: только a-z, 0-9, _ (3-20)",
     search:"Поиск", chats:"Чаты", groups:"Группы", channels:"Каналы", empty:"Выберите чат", msgPh:"Сообщение...", typing:"печатает...", news:"Новости", support:"Техподдержка",
     badge_verified:"Верифицирован", badge_mod:"Модератор", badge_creator:"Создатель", badge_yt:"YT", badge_dgram:"MDS", badge_ech:"Эчпочмак",
     uverif_title:"Заявка на верификацию", uverif_type_label:"Какую галочку хотите?", uverif_opt_verified:"Обычная верификация", uverif_opt_ech:"Эчпочмак",
@@ -384,6 +496,14 @@ const I18N = {
   },
   en: {
     authSub:"Next generation messenger", login:"Log in", reg:"Create account", noAcc:"No account? ", hasAcc:"Have an account? ", regLink:"Sign up", logLink:"Log in",
+    ph_user:"Username", ph_pass:"Password", ph_reg_user:"Username (a-z, 0-9, _)", ph_name:"First name", ph_surname:"Last name",
+    terms_accept_prefix:"I accept the ", terms_link:"Terms of Service", terms_and:" and ", privacy_link:"Privacy Policy",
+    terms_title:"Terms of Service", privacy_title:"Privacy Policy",
+    loading:"Loading...", fill_fields:"Enter your details", bad_login:"Wrong username or password",
+    need_terms:"Please accept the Terms and Privacy Policy", user_taken:"Username is taken",
+    account_created:"Account created!", fill_name_pass:"Enter name and password",
+    pass_min:"Password must be at least 6 characters",
+    username_rules:"Username: only a-z, 0-9, _ (3-20)",
     search:"Search", chats:"Chats", groups:"Groups", channels:"Channels", empty:"Select a chat", msgPh:"Message...", typing:"typing...", news:"News", support:"Support",
     badge_verified:"Verified", badge_mod:"Moderator", badge_creator:"Creator", badge_yt:"YT", badge_dgram:"MDS", badge_ech:"Echpochmak",
     uverif_title:"Verification request", uverif_type_label:"Which badge do you want?", uverif_opt_verified:"Regular verification", uverif_opt_ech:"Echpochmak",
@@ -397,6 +517,14 @@ const I18N = {
   },
   tt: {
     authSub:"Яңа буын мессенджеры", login:"Керү", reg:"Аккаунт ясау", noAcc:"Аккаунт юкмы? ", hasAcc:"Аккаунт бармы? ", regLink:"Теркәлү", logLink:"Керү",
+    ph_user:"Кулланучы исеме", ph_pass:"Серсүз", ph_reg_user:"Кулланучы исеме (a-z, 0-9, _)", ph_name:"Исем", ph_surname:"Фамилия",
+    terms_accept_prefix:"Мин кабул итәм: ", terms_link:"Кулланучы килешүе", terms_and:" һәм ", privacy_link:"Шәхси мәгълүмат сәясәте",
+    terms_title:"Кулланучы килешүе", privacy_title:"Шәхси мәгълүмат сәясәте",
+    loading:"Йөкләнә...", fill_fields:"Мәгълүматны кертегез", bad_login:"Логин яки серсүз дөрес түгел",
+    need_terms:"Килешү һәм сәясәтне кабул итегез", user_taken:"Бу исем алынган",
+    account_created:"Аккаунт ясалды!", fill_name_pass:"Исем һәм серсүзне тутырыгыз",
+    pass_min:"Серсүз ким дигәндә 6 символ булырга тиеш",
+    username_rules:"Исем: бары тик a-z, 0-9, _ (3-20)",
     search:"Эзләү", chats:"Чатлар", groups:"Төркемнәр", channels:"Каналлар", empty:"Чатны сайлагыз", msgPh:"Хәбәр...", typing:"яза...", news:"Яңалыклар", support:"Техподдержка",
     badge_verified:"Верификацияләнгән", badge_mod:"Модератор", badge_creator:"Ясаучы", badge_yt:"YT", badge_dgram:"MDS", badge_ech:"Эчпочмак",
     uverif_title:"Верификациягә заявка", uverif_type_label:"Кайсы галочка кирәк?", uverif_opt_verified:"Гади верификация", uverif_opt_ech:"Эчпочмак",
@@ -410,26 +538,7 @@ const I18N = {
   }
 };
 
-let lang = localStorage.getItem('mds_lang') || 'ru';
-let currentUser = null, currentChatId = null, currentTab = 'chats', isRegister = false;
-let fontSize = parseInt(localStorage.getItem('mds_font') || '15');
-let chatsCache = []; let usersCache = [];
-let unsubChats = null, unsubMsgs = null, unsubProfile = null;
-let replyToMsgData = null;   // { id, text, from }
-let editingMsgId = null;     // id of message being edited
-let longPressTimer = null;
-let currentMsgMenuData = null;
-let mediaRecorder = null;
-let audioChunks = [];
-let recordingStart = 0;
-let recTimerInterval = null;
-let isRecording = false;
-let circleStream = null;
-let circleRecorder = null;
-let circleChunks = [];
-let isCircleRecording = false;
-let circleStartTime = 0;
-let circleTimerInterval = null;
+// (глобальные переменные и safeGet/safeSet объявлены выше)
 
 const WALLPAPERS = [
   { id: 'none', color: 'var(--bg)', name: 'По умолчанию' }, { id: 'p1', color: 'linear-gradient(135deg,#1a0a2e,#0b0b12)', name: 'Фиолет' },
@@ -452,6 +561,32 @@ function applyLang(){
   const msgInput = document.getElementById('msg-input'); if(msgInput) msgInput.placeholder = t.msgPh;
   const typing = document.getElementById('typing'); if(typing) typing.textContent = t.typing;
   const search = document.getElementById('search'); if(search) search.placeholder = t.search;
+
+  // Auth placeholders
+  const loginUser = document.getElementById('login-user'); if (loginUser) loginUser.placeholder = t.ph_user || 'Username';
+  const loginPass = document.getElementById('login-pass'); if (loginPass) loginPass.placeholder = t.ph_pass || 'Password';
+  const regUser = document.getElementById('reg-user'); if (regUser) regUser.placeholder = t.ph_reg_user || t.ph_user || 'Username';
+  const regName = document.getElementById('reg-name'); if (regName) regName.placeholder = t.ph_name || 'Name';
+  const regSurname = document.getElementById('reg-surname'); if (regSurname) regSurname.placeholder = t.ph_surname || 'Surname';
+  const regPass = document.getElementById('reg-pass'); if (regPass) regPass.placeholder = t.ph_pass || 'Password';
+
+  // Terms checkbox text
+  const termsText = document.getElementById('reg-terms-text');
+  if (termsText) {
+    termsText.innerHTML =
+      (t.terms_accept_prefix || '') +
+      '<a href="#" onclick="event.preventDefault();openLegal(\'terms\')" style="color:var(--accent);text-decoration:underline;">' + (t.terms_link || '') + '</a>' +
+      (t.terms_and || ' ') +
+      '<a href="#" onclick="event.preventDefault();openLegal(\'privacy\')" style="color:var(--accent);text-decoration:underline;">' + (t.privacy_link || '') + '</a>';
+  }
+
+  // Auth language buttons highlight
+  document.querySelectorAll('.auth-lang-btn').forEach(function (btn) {
+    var active = btn.getAttribute('data-lang') === lang;
+    btn.style.borderColor = active ? 'var(--accent)' : 'var(--border)';
+    btn.style.background = active ? 'var(--accent-soft)' : 'var(--bg3)';
+    btn.style.color = active ? 'var(--accent)' : 'var(--text)';
+  });
   
   // Tabs
   document.querySelectorAll('.tab').forEach(el => {
@@ -463,11 +598,13 @@ function applyLang(){
   // Auth switch
   const sw = document.getElementById('auth-switch');
   if(sw) {
-    if(isRegister) sw.innerHTML = t.hasAcc + `<span onclick="toggleAuth()">${t.logLink}</span>`;
+    var regMode = false;
+    try { regMode = !!isRegister; } catch (e) { try { regMode = !!window.isRegister; } catch (e2) {} }
+    if(regMode) sw.innerHTML = t.hasAcc + `<span onclick="toggleAuth()">${t.logLink}</span>`;
     else sw.innerHTML = t.noAcc + `<span onclick="toggleAuth()">${t.regLink}</span>`;
   }
   
-  // Language checks
+  // Language checks (settings)
   ['ru','en','tt'].forEach(l => {
     const el = document.getElementById('check-'+l);
     if(el) el.style.display = lang === l ? 'inline' : 'none';
@@ -508,34 +645,81 @@ function applyLang(){
     if(i === 2) h3.textContent = t.privacy || h3.textContent;
   });
 }
-function setLang(l){ lang=l; localStorage.setItem('mds_lang',l); applyLang(); renderChatList(); if(currentChatId) openChat(currentChatId); }
-function changeFont(d){ fontSize=Math.max(13,Math.min(20,fontSize+d)); localStorage.setItem('mds_font',fontSize); document.body.style.fontSize=fontSize+'px'; document.getElementById('font-value').textContent=fontSize; }
-function toggleTheme(){ const c=document.documentElement.getAttribute('data-theme')||'dark'; const n=c==='dark'?'light':'dark'; document.documentElement.setAttribute('data-theme',n); localStorage.setItem('mds_theme',n); document.getElementById('theme-icon-sun').style.display=n==='dark'?'block':'none'; document.getElementById('theme-icon-moon').style.display=n==='light'?'block':'none'; }
-function toggleAuth(){ isRegister=!isRegister; document.getElementById('login-form').classList.toggle('hidden',isRegister); document.getElementById('reg-form').classList.toggle('hidden',!isRegister); applyLang(); }
+function setLang(l){
+  lang = l;
+  safeSet('mds_lang', l);
+  applyLang();
+  try { if (typeof renderChatList === 'function' && currentUser) renderChatList(); } catch (e) {}
+  try { if (currentChatId && currentUser) openChat(currentChatId); } catch (e) {}
+}
+function changeFont(d){ fontSize=Math.max(13,Math.min(20,fontSize+d)); safeSet('mds_font',fontSize); document.body.style.fontSize=fontSize+'px'; document.getElementById('font-value').textContent=fontSize; }
+function toggleTheme(){ const c=document.documentElement.getAttribute('data-theme')||'dark'; const n=c==='dark'?'light':'dark'; document.documentElement.setAttribute('data-theme',n); safeSet('mds_theme',n); document.getElementById('theme-icon-sun').style.display=n==='dark'?'block':'none'; document.getElementById('theme-icon-moon').style.display=n==='light'?'block':'none'; }
+function toggleAuth(){
+  isRegister = !isRegister;
+  try { window.isRegister = isRegister; } catch (e) {}
+  document.getElementById('login-form').classList.toggle('hidden', isRegister);
+  document.getElementById('reg-form').classList.toggle('hidden', !isRegister);
+  applyLang();
+}
+
+function openLegal(type) {
+  const t = I18N[lang] || I18N.ru;
+  const title = type === 'privacy' ? (t.privacy_title || 'Privacy Policy') : (t.terms_title || 'Terms of Service');
+  const docs = {
+    ru: {
+      privacy: `<p><b>1. Общие положения</b></p><p>Мессенджер MDS («Сервис») обрабатывает данные, необходимые для работы аккаунта и обмена сообщениями.</p><p><b>2. Какие данные собираются</b></p><p>• Юзернейм, имя, фамилия<br>• Аватар (если загружен)<br>• Сообщения, голосовые и кружки, которые вы отправляете<br>• Технические данные (время последнего визита)</p><p><b>3. Как используются данные</b></p><p>Данные нужны для работы чатов, отображения профиля и модерации. Мы не продаём персональные данные третьим лицам.</p><p><b>4. Хранение</b></p><p>Данные хранятся в Firebase (Google). Сообщения и медиа хранятся до удаления вами или администрацией.</p><p><b>5. Ваши права</b></p><p>Вы можете изменить профиль, удалить сообщения (у себя / у всех) и запросить удаление аккаунта через поддержку.</p><p><b>6. Контакты</b></p><p>По вопросам конфиденциальности — раздел «Техподдержка» в приложении.</p><p style="margin-top:12px;font-size:12px;opacity:.7;">Базовая версия. Дата: 14.12.2026</p>`,
+      terms: `<p><b>1. Принятие условий</b></p><p>Регистрируясь в MDS, вы соглашаетесь с настоящим соглашением.</p><p><b>2. Правила использования</b></p><p>• Не распространяйте незаконный, оскорбительный или вредоносный контент<br>• Не пытайтесь взломать сервис или аккаунты других пользователей<br>• Не создавайте аккаунты для спама и мошенничества<br>• Уважайте других участников</p><p><b>3. Модерация</b></p><p>Администрация и модераторы могут ограничивать доступ (мут, бан) при нарушении правил. Каналы могут быть заблокированы.</p><p><b>4. Контент</b></p><p>Вы несёте ответственность за сообщения и медиа, которые отправляете. MDS не обязан хранить контент бессрочно.</p><p><b>5. Отказ от гарантий</b></p><p>Сервис предоставляется «как есть». Возможны сбои, ограничения и изменения функций.</p><p><b>6. Изменения</b></p><p>Условия могут обновляться. Продолжение использования означает согласие с актуальной версией.</p><p style="margin-top:12px;font-size:12px;opacity:.7;">Базовая версия. Дата: 14.12.2026</p>`
+    },
+    en: {
+      privacy: `<p><b>1. General</b></p><p>MDS messenger (“Service”) processes data required to operate accounts and messaging.</p><p><b>2. Data we collect</b></p><p>• Username, first and last name<br>• Avatar (if uploaded)<br>• Messages, voice notes and video circles you send<br>• Technical data (last seen time)</p><p><b>3. How data is used</b></p><p>Data is used for chats, profiles and moderation. We do not sell personal data to third parties.</p><p><b>4. Storage</b></p><p>Data is stored in Firebase (Google). Messages and media are kept until you or the admins delete them.</p><p><b>5. Your rights</b></p><p>You may edit your profile, delete messages (for yourself / for everyone) and request account deletion via Support.</p><p><b>6. Contact</b></p><p>For privacy questions use the Support section in the app.</p><p style="margin-top:12px;font-size:12px;opacity:.7;">Basic version. Date: 14.12.2026</p>`,
+      terms: `<p><b>1. Acceptance</b></p><p>By registering in MDS you agree to these Terms.</p><p><b>2. Rules of use</b></p><p>• Do not share illegal, abusive or harmful content<br>• Do not attempt to hack the service or other accounts<br>• Do not create accounts for spam or fraud<br>• Respect other users</p><p><b>3. Moderation</b></p><p>Admins and moderators may restrict access (mute, ban) for rule violations. Channels may be blocked.</p><p><b>4. Content</b></p><p>You are responsible for messages and media you send. MDS is not obliged to store content forever.</p><p><b>5. Disclaimer</b></p><p>The Service is provided “as is”. Outages, limits and feature changes may occur.</p><p><b>6. Changes</b></p><p>Terms may be updated. Continued use means you accept the current version.</p><p style="margin-top:12px;font-size:12px;opacity:.7;">Basic version. Date: 14.12.2026</p>`
+    },
+    tt: {
+      privacy: `<p><b>1. Гомуми нигезләмәләр</b></p><p>MDS мессенджеры («Сервис») аккаунт һәм хәбәрләшү өчен кирәкле мәгълүматны эшкәртә.</p><p><b>2. Ничек мәгълүмат җыела</b></p><p>• Кулланучы исеме, исем, фамилия<br>• Аватар (йөкләнгән булса)<br>• Сез җибәргән хәбәрләр, тавыш һәм түгәрәкләр<br>• Техник мәгълүмат (соңгы кереш вакыты)</p><p><b>3. Мәгълүмат ничек кулланыла</b></p><p>Чатлар, профиль һәм модерация өчен. Без шәхси мәгълүматны өченче затларга сатмыйбыз.</p><p><b>4. Саклау</b></p><p>Мәгълүмат Firebase (Google) да саклана. Хәбәрләр сез яки администрация бетергәнче тора.</p><p><b>5. Хокукларыгыз</b></p><p>Профильне үзгәртә, хәбәрләрне бетерә һәм техподдержка аша аккаунтны бетерүне сорый аласыз.</p><p><b>6. Элемтә</b></p><p>Шәхси мәгълүмат буенча сораулар — кушымтадагы «Техподдержка» бүлеге.</p><p style="margin-top:12px;font-size:12px;opacity:.7;">База версиясе. Дата: 14.12.2026</p>`,
+      terms: `<p><b>1. Шартларны кабул итү</b></p><p>MDS ка теркәлү белән сез бу килешүгә риза буласыз.</p><p><b>2. Куллану кагыйдәләре</b></p><p>• Законсыз, рәнҗеткеч яки зыянлы эчтәлек таратмагыз<br>• Сервисны яки башка аккаунтларны ватырга тырышмагыз<br>• Спам һәм алдау өчен аккаунт ясамагыз<br>• Башка кулланучыларны хөрмәт итегез</p><p><b>3. Модерация</b></p><p>Администрация һәм модераторлар кагыйдә бозылганда мөмкинлекләрне чикли ала (мут, бан). Каналлар бикләнә ала.</p><p><b>4. Эчтәлек</b></p><p>Сез җибәргән хәбәрләр һәм медиа өчен җаваплысыз. MDS эчтәлекне мәңге сакларга тиеш түгел.</p><p><b>5. Гарантияләрдән баш тарту</b></p><p>Сервис «бар килеш» бирелә. Сбойлар һәм үзгәрешләр булырга мөмкин.</p><p><b>6. Үзгәрешләр</b></p><p>Шартлар яңартыла ала. Дәвам итеп куллану — агымдагы версиягә ризалык.</p><p style="margin-top:12px;font-size:12px;opacity:.7;">База версиясе. Дата: 14.12.2026</p>`
+    }
+  };
+  const pack = docs[lang] || docs.ru;
+  document.getElementById('legal-title').textContent = title;
+  document.getElementById('legal-body').innerHTML = type === 'privacy' ? pack.privacy : pack.terms;
+  document.getElementById('legal-modal').style.display = 'flex';
+}
 
 function doRegister(){
-  let u=document.getElementById('reg-user').value.trim().toLowerCase(); if(!/^[a-z0-9_]{3,20}$/.test(u)) return showToast('Юзернейм: только a-z, 0-9, _ (3-20)','error');
-  const name=document.getElementById('reg-name').value.trim(), surname=document.getElementById('reg-surname').value.trim(), pass=document.getElementById('reg-pass').value; if(!name||!pass) return showToast('Заполните имя и пароль','error');
+  const t = I18N[lang] || I18N.ru;
+  let u=document.getElementById('reg-user').value.trim().toLowerCase(); if(!/^[a-z0-9_]{3,20}$/.test(u)) return showToast(t.username_rules || 'Username rules','error');
+  const name=document.getElementById('reg-name').value.trim(), surname=document.getElementById('reg-surname').value.trim(), pass=document.getElementById('reg-pass').value; if(!name||!pass) return showToast(t.fill_name_pass || 'Fill name and password','error');
+  if(pass.length < 6) return showToast(t.pass_min || 'Password must be at least 6 characters','error');
+  if(!document.getElementById('reg-terms').checked) return showToast(t.need_terms || 'Accept terms','error');
   
-  document.getElementById('btn-reg').textContent='Загрузка...';
+  document.getElementById('btn-reg').textContent = t.loading || 'Loading...';
   
   db.collection('users').where('username','==',u).get().then(snap => {
       if(!snap.empty) {
-          document.getElementById('btn-reg').textContent='Создать аккаунт';
-          throw new Error('Юзернейм занят');
+          document.getElementById('btn-reg').textContent = t.reg || 'Create account';
+          throw new Error(t.user_taken || 'Username taken');
       }
       return auth.createUserWithEmailAndPassword(u+'@mds.local', pass);
   }).then(cred => {
-      return db.collection('users').doc(cred.user.uid).set({ uid: cred.user.uid, username: u, name, surname, pass, avatar: null, badges: [], blocked: false, mutedUntil: 0, contacts: [], pins: [], wallpapers: {}, privacy: 'everyone' });
+      return db.collection('users').doc(cred.user.uid).set({ uid: cred.user.uid, username: u, name, surname, pass, avatar: null, badges: [], blocked: false, mutedUntil: 0, contacts: [], pins: [], wallpapers: {}, privacy: 'everyone', acceptedTerms: true, acceptedTermsAt: Date.now(), lang: lang });
   }).then(() => { 
-      document.getElementById('btn-reg').textContent='Создать аккаунт'; 
-      showToast('Аккаунт создан!','success'); 
+      document.getElementById('btn-reg').textContent = t.reg || 'Create account'; 
+      showToast(t.account_created || 'Account created!','success'); 
   }).catch(err => { 
-      document.getElementById('btn-reg').textContent='Создать аккаунт'; 
+      document.getElementById('btn-reg').textContent = t.reg || 'Create account'; 
       showToast(err.message,'error'); 
   });
 }
-function doLogin(){ const u=document.getElementById('login-user').value.trim().toLowerCase(), pass=document.getElementById('login-pass').value; if(!u||!pass) return showToast('Введите данные','error'); document.getElementById('btn-login').textContent='Загрузка...'; auth.signInWithEmailAndPassword(u+'@mds.local', pass).catch(err => { document.getElementById('btn-login').textContent='Войти'; showToast('Неверный логин или пароль','error'); }); }
+function doLogin(){
+  const t = I18N[lang] || I18N.ru;
+  const u=document.getElementById('login-user').value.trim().toLowerCase(), pass=document.getElementById('login-pass').value;
+  if(!u||!pass) return showToast(t.fill_fields || 'Enter details','error');
+  document.getElementById('btn-login').textContent = t.loading || 'Loading...';
+  auth.signInWithEmailAndPassword(u+'@mds.local', pass).catch(err => {
+    document.getElementById('btn-login').textContent = t.login || 'Log in';
+    showToast(t.bad_login || 'Wrong login or password','error');
+  });
+}
 function confirmLogout(){ closeDrawer(); showConfirm('Выход','Вы точно хотите выйти?',[{label:'Отмена',cancel:true,value:false},{label:'Да, выйти',danger:true,value:true}]).then(ok=>{ if(ok) auth.signOut(); }); }
 
 auth.onAuthStateChanged(user => {
@@ -615,7 +799,6 @@ auth.onAuthStateChanged(user => {
   }
 });
 
-let presenceInterval = null;
 const ONLINE_MS = 2.5 * 60 * 1000; // 2.5 минуты
 
 function setOnline(online) {
@@ -667,6 +850,54 @@ function getOnlineStatusText(u) {
   return t.offline || 'не в сети';
 }
 
+// ===== Уведомления =====
+function notificationsAvailable() {
+  try {
+    if (!('Notification' in window)) return false;
+    // На file:// и opaque origin Notification часто даёт SecurityError
+    var o = (typeof location !== 'undefined' && location.origin) ? location.origin : '';
+    if (!o || o === 'null' || o.indexOf('http') !== 0) return false;
+    var p = Notification.permission;
+    return p === 'granted' || p === 'default' || p === 'denied';
+  } catch (e) {
+    return false;
+  }
+}
+
+function requestNotifications() {
+  if (!notificationsAvailable()) return;
+  try {
+    if (Notification.permission === 'granted') return;
+    if (Notification.permission === 'denied') return;
+    if (notifPermissionAsked) return;
+    notifPermissionAsked = true;
+    var req = Notification.requestPermission();
+    if (req && typeof req.then === 'function') {
+      req.then(function (p) {
+        if (p === 'granted') showToast('Уведомления включены', 'success');
+      }).catch(function () {});
+    }
+  } catch (e) {}
+}
+
+function showMessageNotification(title, body, chatId) {
+  try {
+    if (!notificationsAvailable()) return;
+    if (Notification.permission !== 'granted') return;
+    if (!document.hidden && currentChatId === chatId) return;
+    var n = new Notification(title || 'MDS', {
+      body: body || 'Новое сообщение',
+      tag: 'mds-' + (chatId || 'msg')
+    });
+    n.onclick = function () {
+      try { window.focus(); } catch (e1) {}
+      if (chatId) openChat(chatId);
+      try { n.close(); } catch (e2) {}
+    };
+    setTimeout(function () { try { n.close(); } catch (e3) {} }, 6000);
+  } catch (e) {}
+}
+
 function showApp(){
   document.getElementById('auth-screen').style.display='none'; const app=document.getElementById('app'); app.style.display='flex'; app.classList.add('show'); app.classList.remove('chat-open');
   updateDrawerHeader();
@@ -681,6 +912,7 @@ function showApp(){
   
   startPresence();
   setTimeout(initSystemChats, 800);
+  setTimeout(requestNotifications, 1500);
   
   if(unsubChats) unsubChats();
   unsubChats = db.collection('chats').where('members', 'array-contains', currentUser.username).onSnapshot(async snap => { 
@@ -705,6 +937,22 @@ function showApp(){
         list.push(c);
       }
     });
+    // Уведомление только когда вкладка в фоне (чтобы не спамить своими же сообщениями)
+    if (document.hidden && chatsCache.length && list.length) {
+      list.forEach(c => {
+        const prev = chatsCache.find(x => x.id === c.id);
+        if (!prev) return;
+        if ((c.lastTime || 0) > (prev.lastTime || 0) && c.lastMsg) {
+          let title = c.title || 'MDS';
+          if (c.type === 'private') {
+            const other = (c.members || []).find(m => m !== currentUser.username);
+            title = getContactName(other) || ('@' + (other || 'чат'));
+          } else if (c.id === 'news') title = (I18N[lang]||I18N.ru).news || 'Новости';
+          else if (c.id === 'support' || c.type === 'support') title = (I18N[lang]||I18N.ru).support || 'Поддержка';
+          showMessageNotification(title, c.lastMsg, c.id);
+        }
+      });
+    }
     chatsCache = list;
     renderChatList(); 
   }, err => {
@@ -812,6 +1060,7 @@ function openChat(id, forceChat){
     return;
   }
   currentChatId=id;
+  msgsInitialized = false; // сброс при смене чата, чтобы не спамить старыми
   // Если чата нет в кэше (только что создали) — подтягиваем из Firestore
   if(!chat) {
     db.collection('chats').doc(id).get().then(doc => {
@@ -883,6 +1132,27 @@ function openChat(id, forceChat){
     const msgs = docs.map(d => ({ id: d.id, ...d.data() })); 
     const box=document.getElementById('messages'); 
     box.innerHTML='';
+
+    // Уведомления о новых входящих (после первой загрузки)
+    if (msgsInitialized) {
+      msgs.forEach(m => {
+        if (!m.id || knownMsgIds.has(m.id)) return;
+        knownMsgIds.add(m.id);
+        if (m.from === currentUser.username || m.from === 'system') return;
+        if (m.deletedForAll || (m.deletedFor && m.deletedFor.includes(currentUser.username))) return;
+        let notifTitle = chat.title || 'MDS';
+        if (chat.type === 'private') {
+          const other = (chat.members || []).find(x => x !== currentUser.username);
+          notifTitle = getContactName(other) || ('@' + (other || 'чат'));
+        } else if (id === 'news') notifTitle = (I18N[lang]||I18N.ru).news || 'Новости';
+        else if (id === 'support' || chat.type === 'support') notifTitle = (I18N[lang]||I18N.ru).support || 'Поддержка';
+        const body = m.type === 'voice' ? '🎤 Голосовое' : (m.type === 'circle' ? '⭕ Кружок' : (m.text || 'Новое сообщение'));
+        showMessageNotification(notifTitle, body, id);
+      });
+    } else {
+      msgs.forEach(m => { if (m.id) knownMsgIds.add(m.id); });
+      msgsInitialized = true;
+    }
     
     // Отмечаем входящие как прочитанные (для private и support)
     if (chat.type === 'private' || chat.type === 'support' || id === 'support') {
@@ -1275,7 +1545,7 @@ async function openCircleRecorder() {
 
   try {
     circleStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 320 }, frameRate: { ideal: 20, max: 24 } },
+      video: { facingMode: 'user', width: { ideal: 240 }, height: { ideal: 240 }, frameRate: { ideal: 15, max: 20 } },
       audio: true
     });
     const preview = document.getElementById('circle-preview');
@@ -1331,7 +1601,8 @@ function startCircleRecord() {
   circleChunks = [];
   const mime = pickCircleMime();
   try {
-    const opts = { videoBitsPerSecond: 250000, audioBitsPerSecond: 32000 };
+    // Низкий битрейт — иначе Firestore (лимит ~1 МБ) не примет base64
+    const opts = { videoBitsPerSecond: 180000, audioBitsPerSecond: 24000 };
     if (mime) opts.mimeType = mime;
     circleRecorder = new MediaRecorder(circleStream, opts);
   } catch (e) {
@@ -1355,16 +1626,16 @@ function startCircleRecord() {
     const mimeType = circleRecorder.mimeType || mime || 'video/webm';
     const blob = new Blob(circleChunks, { type: mimeType });
     const duration = Math.max(1, Math.round((Date.now() - circleStartTime) / 1000));
-    // Firestore документ ~1MB — base64 ещё +33%, держим запас
-    if (blob.size > 700 * 1024) {
-      showToast('Кружок слишком большой — запиши короче (до ~15 сек)', 'error');
+    // Firestore ~1MB, base64 +33% — жёсткий лимит
+    if (blob.size > 550 * 1024) {
+      showToast('Кружок слишком большой — запиши короче (до 10–12 сек)', 'error');
       closeCircleRecorder();
       return;
     }
     const reader = new FileReader();
     reader.onload = () => {
       const dataUrl = reader.result;
-      if (!dataUrl || dataUrl.length > 900000) {
+      if (!dataUrl || dataUrl.length > 750000) {
         showToast('Кружок слишком большой для отправки', 'error');
         closeCircleRecorder();
         return;
@@ -1376,7 +1647,7 @@ function startCircleRecord() {
     reader.readAsDataURL(blob);
   };
 
-  circleRecorder.start(200);
+  circleRecorder.start(250);
   isCircleRecording = true;
   circleStartTime = Date.now();
   document.getElementById('circle-rec-btn').classList.add('recording');
@@ -1384,8 +1655,7 @@ function startCircleRecord() {
   circleTimerInterval = setInterval(() => {
     const sec = Math.floor((Date.now() - circleStartTime) / 1000);
     document.getElementById('circle-timer').textContent = formatRecTime(sec);
-    // Короткие кружки — лучше совместимость и размер
-    if (sec >= 20) stopCircleRecord(false);
+    if (sec >= 15) stopCircleRecord(false);
   }, 200);
 }
 
@@ -1544,12 +1814,15 @@ function playCircle(wrap) {
   const doPlay = (allowMuted) => {
     try {
       video.muted = !!allowMuted;
+      // Клик пользователя — пробуем со звуком
+      if (!allowMuted) {
+        try { video.muted = false; } catch(e){}
+      }
       const p = video.play();
       if (p && typeof p.then === 'function') {
         p.then(() => {
-          // Успех — если играли с muted, пробуем включить звук (если браузер позволит)
-          if (allowMuted && video.muted) {
-            // оставляем muted, чтобы не падало
+          if (!allowMuted) {
+            try { video.muted = false; } catch(e){}
           }
         }).catch((err) => {
           console.warn('circle play error', err && err.name, err);
@@ -2396,8 +2669,6 @@ function checkAdminCode(){
   }
 }
 
-let adminListenersAttached = false;
-
 function updateAdminUsersList() {
   const ul = document.getElementById('admin-users');
   const countEl = document.getElementById('user-count');
@@ -2467,7 +2738,6 @@ function renderPassRequests(docs) {
   });
 }
 
-let unsubPassReq = null;
 function loadPassRequests() {
   const pr = document.getElementById('pass-requests');
   if (pr) pr.innerHTML = '<div style="color:var(--text2);font-size:13px;">Загрузка...</div>';
@@ -2765,7 +3035,7 @@ function replySupport(){ const text=(document.getElementById('support-reply').va
 function doMute(h){ const uname=(document.getElementById('mute-user').value||'').trim().toLowerCase(); const u=usersCache.find(x=>x.username===uname); if(!u) return showToast('Не найден','error'); db.collection('users').doc(u.uid).update({mutedUntil:Date.now()+h*3600*1000}).then(()=>showToast('Мут на '+h+'ч','success')); }
 function requestBan(){ const uname=(document.getElementById('ban-user').value||'').trim().toLowerCase().replace('@',''); const reason=(document.getElementById('ban-reason').value||'').trim(); const u=usersCache.find(x=>x.username===uname); if(!u||!reason) return showToast('Заполните','error'); db.collection('banreq').add({uid:u.uid, username:uname, reason, from:currentUser.username, time:Date.now()}).then(()=>showToast('Запрос отправлен','success')).catch(e=>showToast('Ошибка: '+(e.message||e),'error')); }
 function closeModal(id){ const el=document.getElementById(id); if(el) el.style.display='none'; }
-function closeAllModals(){ ['settings-modal','profile-modal','admin-login-modal','admin-modal','mod-modal','create-modal','info-modal','uverif-modal','search-people-modal','wallpaper-modal','pass-change-modal'].forEach(closeModal); }
+function closeAllModals(){ ['settings-modal','profile-modal','admin-login-modal','admin-modal','mod-modal','create-modal','info-modal','uverif-modal','search-people-modal','wallpaper-modal','pass-change-modal','legal-modal'].forEach(closeModal); }
 
 function openPassChangeModal() {
   closeModal('settings-modal');
@@ -2887,9 +3157,17 @@ function rejectPassRequest(reqId) {
   });
 }
 
-document.documentElement.setAttribute('data-theme', localStorage.getItem('mds_theme')||'dark');
+document.documentElement.setAttribute('data-theme', safeGet('mds_theme', 'dark') || 'dark');
 document.body.style.fontSize = fontSize+'px';
 applyLang();
+// Иконка темы при старте
+(function(){
+  const th = safeGet('mds_theme', 'dark') || 'dark';
+  const sun = document.getElementById('theme-icon-sun');
+  const moon = document.getElementById('theme-icon-moon');
+  if (sun) sun.style.display = th === 'dark' ? 'block' : 'none';
+  if (moon) moon.style.display = th === 'light' ? 'block' : 'none';
+})();
 
 async function initSystemChats() {
   if (!auth.currentUser) return; // только после входа
