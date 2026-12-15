@@ -49,22 +49,23 @@ input:focus, textarea:focus { box-shadow: 0 0 0 2px var(--accent-soft); }
 .tab { flex: 1; text-align: center; padding: 13px 4px; font-size: 14px; font-weight: 500; color: var(--text2); cursor: pointer; border-bottom: 2px solid transparent; transition: color var(--transition); }
 .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
 .chat-list { flex: 1; overflow-y: auto; }
-.fab-wrap { position: absolute; right: 16px; bottom: 20px; z-index: 80; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
+.fab-wrap { position: fixed; right: 16px; bottom: 20px; z-index: 120; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
 .fab-wrap > * { pointer-events: auto; }
 .fab-main { width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: #fff; box-shadow: 0 4px 16px rgba(139,92,246,.45); display: flex; align-items: center; justify-content: center; transition: transform .2s, background .2s; }
 .fab-main:hover { background: var(--accent2); transform: scale(1.05); }
 .fab-main svg { width: 26px; height: 26px; fill: #fff; }
 .fab-main.open { transform: rotate(45deg); }
-.fab-menu { display: none; flex-direction: column; gap: 8px; align-items: flex-end; margin-bottom: 4px; }
+.fab-menu { display: none; flex-direction: column; gap: 8px; align-items: flex-end; margin-bottom: 4px; pointer-events: auto; }
 .fab-menu.show { display: flex; animation: toastIn .2s ease; }
-.fab-item { display: flex; align-items: center; gap: 10px; }
+.fab-item { display: flex; align-items: center; gap: 10px; pointer-events: auto; }
 .fab-item-label { background: var(--bg2); color: var(--text); padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 500; box-shadow: var(--shadow); border: 1px solid var(--border); white-space: nowrap; }
-.fab-item-btn { width: 48px; height: 48px; border-radius: 50%; background: var(--bg3); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow); }
+.fab-item-btn { width: 48px; height: 48px; border-radius: 50%; background: var(--bg3); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow); pointer-events: auto; }
 .fab-item-btn:hover { background: var(--accent); color: #fff; }
 .fab-item-btn svg { width: 22px; height: 22px; }
-.fab-backdrop { display: none; position: fixed; inset: 0; z-index: 70; background: transparent; }
+.fab-backdrop { display: none; position: fixed; inset: 0; z-index: 110; background: rgba(0,0,0,.15); }
 .fab-backdrop.show { display: block; }
 #app.chat-open .fab-wrap { display: none; }
+#app.chat-open .fab-backdrop { display: none !important; }
 .chat-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; cursor: pointer; transition: background var(--transition); }
 .chat-item:hover, .chat-item.active { background: var(--bg3); }
 .chat-item .avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 600; overflow: hidden; flex-shrink: 0; font-size: 17px; color: #fff; }
@@ -279,25 +280,25 @@ input:focus, textarea:focus { box-shadow: 0 0 0 2px var(--accent-soft); }
       <div class="fab-menu" id="fab-menu">
         <div class="fab-item">
           <span class="fab-item-label" data-i18n="menu_newchannel">Новый канал</span>
-          <button class="fab-item-btn" onclick="closeFab();openCreateChannel()" title="Канал">
+          <button class="fab-item-btn" onclick="event.stopPropagation();closeFab();openCreateChannel()" title="Канал">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
           </button>
         </div>
         <div class="fab-item">
           <span class="fab-item-label" data-i18n="menu_newgroup">Новая группа</span>
-          <button class="fab-item-btn" onclick="closeFab();openCreateGroup()" title="Группа">
+          <button class="fab-item-btn" onclick="event.stopPropagation();closeFab();openCreateGroup()" title="Группа">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           </button>
         </div>
         <div class="fab-item">
           <span class="fab-item-label" data-i18n="menu_newchat">Новый чат</span>
-          <button class="fab-item-btn" onclick="closeFab();openCreateChat()" title="Чат">
+          <button class="fab-item-btn" onclick="event.stopPropagation();closeFab();openCreateChat()" title="Чат">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v6M9 10h6"/></svg>
           </button>
         </div>
         <div class="fab-item">
           <span class="fab-item-label" data-i18n="menu_search">Найти людей</span>
-          <button class="fab-item-btn" onclick="closeFab();openSearchPeople()" title="Поиск">
+          <button class="fab-item-btn" onclick="event.stopPropagation();closeFab();openSearchPeople()" title="Поиск">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
           </button>
         </div>
@@ -1388,6 +1389,7 @@ function openChat(id, forceChat){
   }
   document.getElementById('chat-avatar').innerHTML=av;
   document.getElementById('input-area').style.display=canWrite?'flex':'none';
+  try { updateBlockedChatUI(chat); } catch(e) {}
   const myWall=(currentUser.wallpapers||{})[id]; const wp=WALLPAPERS.find(w=>w.id===myWall)||WALLPAPERS[0]; document.getElementById('messages').style.background=wp.color;
   
   if(unsubMsgs) unsubMsgs();
@@ -1660,6 +1662,8 @@ function formatMsgTime(ts) {
 }
 
 async function toggleRecording() {
+  try { var _chB = chatsCache.find(c => c.id === currentChatId); if (_chB && _chB.type === 'private' && isChatBlocked(_chB)) return showToast('Чат заблокирован','error'); } catch(e) {}
+
   if (isRecording) {
     stopRecording();
     return;
@@ -1805,6 +1809,8 @@ function playVoice(btn, audioSrc) {
 
 // ===== Кружки (video notes) =====
 async function openCircleRecorder() {
+  try { var _chB = chatsCache.find(c => c.id === currentChatId); if (_chB && _chB.type === 'private' && isChatBlocked(_chB)) return showToast('Чат заблокирован','error'); } catch(e) {}
+
   if (!currentChatId) return;
   if (currentUser.mutedUntil && Date.now() < currentUser.mutedUntil) return showToast('Вы в муте','error');
   if (currentChatId === 'news') return showToast('Публикация только через админку','error');
@@ -2384,6 +2390,11 @@ function sendMsg(){
   if(!text || !currentChatId) return;
   if(currentUser.mutedUntil && Date.now() < currentUser.mutedUntil) return showToast('Вы в муте','error');
   if(currentChatId === 'news') return showToast('Публикация только через админку','error');
+  // Блокировка: в личке нельзя писать, если кто-то кого-то заблокировал
+  const _chatSend = chatsCache.find(c => c.id === currentChatId);
+  if (_chatSend && _chatSend.type === 'private' && isChatBlocked(_chatSend)) {
+    return showToast('Нельзя отправить: пользователь в блок-листе', 'error');
+  }
   
   // Режим редактирования
   if (editingMsgId) {
@@ -2667,7 +2678,7 @@ function removeContact(username) {
 }
 
 function blockUser(username) {
-  showConfirm('Блокировка', 'Заблокировать @' + username + '?', [
+  showConfirm('Блокировка', 'Заблокировать @' + username + '? Чат останется, но он не сможет вам писать.', [
     { label: 'Отмена', cancel: true, value: false },
     { label: 'Заблокировать', danger: true, value: true }
   ]).then(ok => {
@@ -2677,17 +2688,62 @@ function blockUser(username) {
       contacts: firebase.firestore.FieldValue.arrayRemove(username)
     }).then(() => {
       currentUser.blockedUsers = (currentUser.blockedUsers || []).concat([username]);
-      showToast('Пользователь заблокирован', 'success');
+      // Убираем из контактов локально
+      currentUser.contacts = (currentUser.contacts || []).filter(x => x !== username);
+      showToast('Пользователь заблокирован. Чат сохранён.', 'success');
       closeModal('info-modal');
-      // Удаляем личный чат если есть
-      const priv = chatsCache.find(c => c.type === 'private' && (c.members || []).includes(username));
-      if (priv) {
-        db.collection('chats').doc(priv.id).delete().catch(()=>{});
-        if (currentChatId === priv.id) closeChat();
+      // Чат НЕ удаляем (как в Telegram) — только блокируем отправку
+      if (currentChatId) {
+        const chat = chatsCache.find(c => c.id === currentChatId);
+        if (chat && chat.type === 'private') updateBlockedChatUI(chat);
       }
       renderChatList();
+    }).catch(err => {
+      console.error(err);
+      showToast('Ошибка блокировки', 'error');
     });
   });
+}
+
+function getPrivatePeer(chat) {
+  if (!chat || chat.type !== 'private' || !currentUser) return null;
+  return (chat.members || []).find(m => m !== currentUser.username) || null;
+}
+
+function isChatBlocked(chat) {
+  const peer = getPrivatePeer(chat);
+  if (!peer) return false;
+  if (isBlocked(peer)) return true;
+  const u = (usersCache || []).find(x => x.username === peer);
+  if (u && (u.blockedUsers || []).includes(currentUser.username)) return true;
+  return false;
+}
+
+function updateBlockedChatUI(chat) {
+  const area = document.getElementById('input-area');
+  const bar = document.getElementById('blocked-bar');
+  if (!area) return;
+  const blocked = isChatBlocked(chat);
+  if (blocked) {
+    area.style.display = 'none';
+    let el = document.getElementById('blocked-bar');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'blocked-bar';
+      el.style.cssText = 'padding:14px 16px;background:var(--bg2);border-top:1px solid var(--border);text-align:center;font-size:14px;color:var(--text2);';
+      area.parentNode.insertBefore(el, area.nextSibling);
+    }
+    const peer = getPrivatePeer(chat);
+    if (isBlocked(peer)) {
+      el.innerHTML = 'Вы заблокировали этого пользователя. <button class="btn-primary" style="margin-left:8px;padding:6px 12px;font-size:13px;" onclick="unblockUser(\''+peer+'\')">Разблокировать</button>';
+    } else {
+      el.textContent = 'Пользователь ограничил сообщения';
+    }
+    el.style.display = 'block';
+  } else {
+    area.style.display = 'flex';
+    if (bar) bar.style.display = 'none';
+  }
 }
 
 function unblockUser(username) {
@@ -2696,7 +2752,12 @@ function unblockUser(username) {
   }).then(() => {
     currentUser.blockedUsers = (currentUser.blockedUsers || []).filter(x => x !== username);
     showToast('Разблокирован', 'success');
-    openChatInfo();
+    if (currentChatId) {
+      const chat = chatsCache.find(c => c.id === currentChatId);
+      if (chat) updateBlockedChatUI(chat);
+    }
+    try { openChatInfo(); } catch(e) {}
+    renderChatList();
   });
 }
 
