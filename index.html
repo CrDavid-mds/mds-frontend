@@ -183,7 +183,7 @@ input:focus, textarea:focus { box-shadow: 0 0 0 2px var(--accent-soft); }
 .user-row .av img { width: 100%; height: 100%; object-fit: cover; }
 .badge-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .badge-btns button { padding: 6px 11px; border-radius: 8px; font-size: 12.5px; background: var(--bg3); font-weight: 500; } .badge-btns button:hover { background: var(--accent); color: #fff; }
 .badge { display: inline-flex; align-items: center; vertical-align: middle; cursor: pointer; } .badge svg { width: 15px; height: 15px; } .badge:hover { opacity: 0.85; }
-.b-verified { fill: #2AABEE; } .b-mod { fill: #a855f7; } .b-creator { fill: #ef4444; } .b-ech { font-size: 13px; } .b-yt { fill: #ff0000; } .b-dgram { fill: #8b5cf6; } .b-ch-ver { fill: #2AABEE; } .b-ch-dgram { fill: #8b5cf6; }
+.b-verified { fill: #2AABEE; } .b-mod { fill: #a855f7; } .b-creator { fill: #ef4444; } .b-ech { font-size: 13px; } .b-yt { fill: #ff0000; } .b-dgram { fill: #8b5cf6; } .b-ch-ver { fill: #2AABEE; } .b-ch-dgram { fill: #8b5cf6; } .b-zov { color: #ef4444; font-weight: 900; font-size: 13px; line-height: 1; font-family: Impact, Haettenschweiler, Arial Black, sans-serif; letter-spacing: 0.5px; }
 .lang-option { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: 12px; cursor: pointer; margin-bottom: 6px; background: var(--bg3); }
 .lang-flag { font-size: 1.25em; margin-right: 6px; vertical-align: middle; }
 .lang-flag-img { width: 1.35em; height: 1em; object-fit: cover; border-radius: 2px; margin-right: 6px; vertical-align: middle; display: inline-block; }
@@ -334,7 +334,7 @@ input:focus, textarea:focus { box-shadow: 0 0 0 2px var(--accent-soft); }
     <span class="rec-time" id="rec-time">0:00</span>
     <button class="rec-cancel" onclick="cancelRecording()">Отмена</button>
   </div>
-  <textarea id="msg-input" rows="1" placeholder="Сообщение..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg()}" oninput="autoResize(this);toggleVoiceBtn()" onkeyup="toggleVoiceBtn()"></textarea>
+  <textarea id="msg-input" rows="1" placeholder="Сообщение..." lang="ru" inputmode="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg()}" oninput="autoResize(this);toggleVoiceBtn()" onkeyup="toggleVoiceBtn()"></textarea>
   <button class="circle-btn" id="circle-btn" onclick="openCircleRecorder()" title="Кружок"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg></button>
   <button class="voice-btn" id="voice-btn" onclick="toggleRecording()" title="Голосовое"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm-1-9c0-.55.45-1 1-1s1 .45 1 1v6c0 .55-.45 1-1 1s-1-.45-1-1V5zm6 6c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg></button>
   <button class="send-btn" id="send-btn" onclick="sendMsg()" style="display:none;"><svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button>
@@ -424,7 +424,7 @@ input:focus, textarea:focus { box-shadow: 0 0 0 2px var(--accent-soft); }
 
 <div class="modal-bg" id="admin-login-modal"><div class="modal"><span class="close-x" onclick="closeModal('admin-login-modal')">×</span><h2>Админ-панель</h2><label>Код</label><input type="password" id="admin-code" onkeydown="if(event.key==='Enter')checkAdminCode()"><div class="btn-row"><button class="btn-cancel" onclick="closeModal('admin-login-modal')">Отмена</button><button class="btn-primary" onclick="checkAdminCode()">Войти</button></div></div></div>
 
-<div class="modal-bg" id="admin-modal"><div class="modal" style="max-width:520px;"><span class="close-x" onclick="closeModal('admin-modal')">×</span><h2>Админ-панель MDS</h2><div class="admin-section"><h3>Пользователи: <span id="user-count">0</span></h3><div id="admin-users" style="max-height:180px;overflow-y:auto;"></div></div><div class="admin-section"><h3>Галочки</h3><input type="text" id="badge-user" placeholder="Юзернейм"><div class="badge-btns"><button onclick="grantBadge('verified')">✓ Обычная</button><button onclick="grantBadge('mod')">✓ Модер</button><button onclick="grantBadge('creator')">✓ Создатель</button><button onclick="grantBadge('ech')">✓ Эчпочмак</button><button onclick="grantBadge('yt')">✓ YT</button><button onclick="grantBadge('dgram')">✓ MDS</button></div></div><div class="admin-section"><h3>Новости</h3><textarea id="news-text" rows="2"></textarea><button class="btn-primary" style="width:100%;margin-top:8px;" onclick="postNews()">Опубликовать</button></div><div class="admin-section"><h3>Смена пароля <span id="pass-req-count" style="color:var(--text2);font-weight:400;"></span></h3><div id="pass-requests" style="max-height:220px;overflow-y:auto;"></div></div><div class="admin-section"><h3>Заявки аккаунтов</h3><div id="user-verif-requests"></div></div><div class="admin-section"><h3>Заявки каналов</h3><div id="verif-requests"></div></div><div class="admin-section"><h3>Баны пользователей</h3><div id="ban-requests"></div></div><div class="admin-section"><h3>Блокировка каналов</h3><input type="text" id="admin-cban-user" placeholder="@username канала"><input type="text" id="admin-cban-reason" placeholder="Причина" style="margin-top:8px;"><button class="btn-danger" style="width:100%;margin-top:10px;padding:10px;border-radius:10px;" onclick="adminBlockChannel()">Заблокировать канал</button><div id="cban-requests" style="margin-top:12px;max-height:160px;overflow-y:auto;"></div></div></div></div>
+<div class="modal-bg" id="admin-modal"><div class="modal" style="max-width:520px;"><span class="close-x" onclick="closeModal('admin-modal')">×</span><h2>Админ-панель MDS</h2><div class="admin-section"><h3>Пользователи: <span id="user-count">0</span></h3><div id="admin-users" style="max-height:180px;overflow-y:auto;"></div></div><div class="admin-section"><h3>Галочки</h3><input type="text" id="badge-user" placeholder="Юзернейм"><div class="badge-btns"><button onclick="grantBadge('verified')">✓ Обычная</button><button onclick="grantBadge('mod')">✓ Модер</button><button onclick="grantBadge('creator')">✓ Создатель</button><button onclick="grantBadge('ech')">✓ Эчпочмак</button><button onclick="grantBadge('yt')">✓ YT</button><button onclick="grantBadge('dgram')">✓ MDS</button><button onclick="grantBadge('zov')" style="color:#ef4444;font-weight:800;">Z ZOV</button></div></div><div class="admin-section"><h3>Новости</h3><textarea id="news-text" rows="2"></textarea><button class="btn-primary" style="width:100%;margin-top:8px;" onclick="postNews()">Опубликовать</button></div><div class="admin-section"><h3>Смена пароля <span id="pass-req-count" style="color:var(--text2);font-weight:400;"></span></h3><div id="pass-requests" style="max-height:220px;overflow-y:auto;"></div></div><div class="admin-section"><h3>Заявки аккаунтов</h3><div id="user-verif-requests"></div></div><div class="admin-section"><h3>Заявки каналов</h3><div id="verif-requests"></div></div><div class="admin-section"><h3>Баны пользователей</h3><div id="ban-requests"></div></div><div class="admin-section"><h3>Блокировка каналов</h3><input type="text" id="admin-cban-user" placeholder="@username канала"><input type="text" id="admin-cban-reason" placeholder="Причина" style="margin-top:8px;"><button class="btn-danger" style="width:100%;margin-top:10px;padding:10px;border-radius:10px;" onclick="adminBlockChannel()">Заблокировать канал</button><div id="cban-requests" style="margin-top:12px;max-height:160px;overflow-y:auto;"></div></div></div></div>
 
 <div class="modal-bg" id="mod-modal"><div class="modal" style="max-width:480px;"><span class="close-x" onclick="closeModal('mod-modal')">×</span><h2>Панель модератора</h2><div class="admin-section"><h3>Мут</h3><input type="text" id="mute-user" placeholder="Юзернейм"><div class="badge-btns"><button onclick="doMute(1)">1ч</button><button onclick="doMute(5)">5ч</button><button onclick="doMute(12)">12ч</button><button onclick="doMute(24)">1д</button><button onclick="doMute(72)">3д</button></div></div><div class="admin-section"><h3>Запрос бана пользователя</h3><input type="text" id="ban-user" placeholder="Юзернейм"><input type="text" id="ban-reason" placeholder="Причина" style="margin-top:8px;"><button class="btn-primary" style="width:100%;margin-top:10px;" onclick="requestBan()">Отправить</button></div><div class="admin-section"><h3>Заявка на блок канала</h3><input type="text" id="cban-channel" placeholder="@username канала"><input type="text" id="cban-reason" placeholder="Причина" style="margin-top:8px;"><button class="btn-primary" style="width:100%;margin-top:10px;" onclick="requestChannelBan()">Отправить заявку</button></div></div></div>
 
@@ -559,7 +559,7 @@ const I18N = {
     pass_mismatch:"Пароли не совпадают",
     username_rules:"Юзернейм: только a-z, 0-9, _ (3-20)",
     search:"Поиск", chats:"Чаты", groups:"Группы", channels:"Каналы", empty:"Выберите чат", msgPh:"Сообщение...", typing:"печатает...", news:"Новости", support:"Техподдержка",
-    badge_verified:"Верифицирован", badge_mod:"Модератор", badge_creator:"Создатель", badge_yt:"YT", badge_dgram:"MDS", badge_ech:"Эчпочмак",
+    badge_verified:"Верифицирован", badge_mod:"Модератор", badge_creator:"Создатель", badge_yt:"YT", badge_dgram:"MDS", badge_ech:"Эчпочмак", badge_zov:"ZOV", badge_zov:"ZOV",
     uverif_title:"Заявка на верификацию", uverif_type_label:"Какую галочку хотите?", uverif_opt_verified:"Обычная верификация", uverif_opt_ech:"Эчпочмак",
     menu_profile:"Профиль / Аватар", menu_settings:"Настройки", menu_search:"Найти людей", menu_search_channel:"Найти канал", menu_verif:"Подать на верификацию",
     menu_admin:"Админ-панель", menu_mod:"Панель модератора",
@@ -596,7 +596,7 @@ const I18N = {
     pass_mismatch:"Passwords do not match",
     username_rules:"Username: only a-z, 0-9, _ (3-20)",
     search:"Search", chats:"Chats", groups:"Groups", channels:"Channels", empty:"Select a chat", msgPh:"Message...", typing:"typing...", news:"News", support:"Support",
-    badge_verified:"Verified", badge_mod:"Moderator", badge_creator:"Creator", badge_yt:"YT", badge_dgram:"MDS", badge_ech:"Echpochmak",
+    badge_verified:"Verified", badge_mod:"Moderator", badge_creator:"Creator", badge_yt:"YT", badge_dgram:"MDS", badge_ech:"Echpochmak", badge_zov:"ZOV",
     uverif_title:"Verification request", uverif_type_label:"Which badge do you want?", uverif_opt_verified:"Regular verification", uverif_opt_ech:"Echpochmak",
     menu_profile:"Profile / Avatar", menu_settings:"Settings", menu_search:"Find people", menu_search_channel:"Find channel", menu_verif:"Request verification",
     menu_admin:"Admin panel", menu_mod:"Moderator panel",
@@ -633,7 +633,7 @@ const I18N = {
     pass_mismatch:"Серсүзләр туры килми",
     username_rules:"Исем: бары тик a-z, 0-9, _ (3-20)",
     search:"Эзләү", chats:"Чатлар", groups:"Төркемнәр", channels:"Каналлар", empty:"Чатны сайлагыз", msgPh:"Хәбәр...", typing:"яза...", news:"Яңалыклар", support:"Техподдержка",
-    badge_verified:"Верификацияләнгән", badge_mod:"Модератор", badge_creator:"Ясаучы", badge_yt:"YT", badge_dgram:"MDS", badge_ech:"Эчпочмак",
+    badge_verified:"Верификацияләнгән", badge_mod:"Модератор", badge_creator:"Ясаучы", badge_yt:"YT", badge_dgram:"MDS", badge_ech:"Эчпочмак", badge_zov:"ZOV",
     uverif_title:"Верификациягә заявка", uverif_type_label:"Кайсы галочка кирәк?", uverif_opt_verified:"Гади верификация", uverif_opt_ech:"Эчпочмак",
     menu_profile:"Профиль / Аватар", menu_settings:"Көйләүләр", menu_search:"Кешеләрне эзләү", menu_search_channel:"Канал эзләү", menu_verif:"Верификациягә заявка",
     menu_admin:"Админ-панель", menu_mod:"Модератор панеле",
@@ -791,6 +791,17 @@ function applyLang(){
 function setLang(l){
   lang = l;
   safeSet('mds_lang', l);
+  try { document.documentElement.lang = l === 'tt' ? 'tt' : (l === 'en' ? 'en' : 'ru'); } catch (e) {}
+  try {
+    var mi = document.getElementById('msg-input');
+    if (mi) {
+      mi.setAttribute('lang', document.documentElement.lang);
+      mi.setAttribute('inputmode', 'text');
+      mi.setAttribute('accept-charset', 'UTF-8');
+      // не ограничиваем алфавит — можно писать на любом языке
+      mi.removeAttribute('pattern');
+    }
+  } catch (e) {}
   applyLang();
   try { if (typeof renderChatList === 'function' && currentUser) renderChatList(); } catch (e) {}
   try { if (currentChatId && currentUser) openChat(currentChatId); } catch (e) {}
@@ -1276,6 +1287,7 @@ function showBadgeInfo(type, e) {
     yt: 'YT',
     dgram: 'MDS',
     ech: t.badge_ech || 'Эчпочмак',
+    zov: t.badge_zov || 'ZOV',
     ch_ver: t.badge_verified || 'Верифицирован',
     ch_dgram: 'MDS'
   };
@@ -1291,6 +1303,7 @@ function badgeHTML(badges) {
     ech: `<span class="badge b-ech" onclick="showBadgeInfo('ech',event)">🥟</span>`,
     yt: `<span class="badge" onclick="showBadgeInfo('yt',event)"><svg viewBox="0 0 24 24" class="b-yt"><path d="M8 5v14l11-7z"/></svg></span>`,
     dgram: `<span class="badge" onclick="showBadgeInfo('dgram',event)"><svg viewBox="0 0 24 24" class="b-dgram"><path d="M12 2L4 6v6c0 5 3.5 9.5 8 11 4.5-1.5 8-6 8-11V6l-8-4z"/></svg></span>`,
+    zov: `<span class="badge b-zov" onclick="showBadgeInfo('zov',event)" title="ZOV">Z</span>`,
     ch_ver: `<span class="badge" onclick="showBadgeInfo('ch_ver',event)"><svg viewBox="0 0 24 24" class="b-ch-ver"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></span>`,
     ch_dgram: `<span class="badge" onclick="showBadgeInfo('ch_dgram',event)"><svg viewBox="0 0 24 24" class="b-ch-dgram"><path d="M12 2L4 6v6c0 5 3.5 9.5 8 11 4.5-1.5 8-6 8-11V6l-8-4z"/></svg></span>`
   };
@@ -1704,7 +1717,7 @@ function formatMsgTime(ts) {
 }
 
 async function toggleRecording() {
-  try { var _chB = chatsCache.find(c => c.id === currentChatId); if (_chB && _chB.type === 'private' && isChatBlocked(_chB)) return showToast('Чат заблокирован','error'); } catch(e) {}
+  try { var _chB = chatsCache.find(c => c.id === currentChatId); if (_chB && !canPostToChat(_chB)) return showToast(_chB.type==='channel'?'В канале писать могут только админы':'Чат заблокирован','error'); } catch(e) {}
 
   if (isRecording) {
     stopRecording();
@@ -1851,7 +1864,7 @@ function playVoice(btn, audioSrc) {
 
 // ===== Кружки (video notes) =====
 async function openCircleRecorder() {
-  try { var _chB = chatsCache.find(c => c.id === currentChatId); if (_chB && _chB.type === 'private' && isChatBlocked(_chB)) return showToast('Чат заблокирован','error'); } catch(e) {}
+  try { var _chB = chatsCache.find(c => c.id === currentChatId); if (_chB && !canPostToChat(_chB)) return showToast(_chB.type==='channel'?'В канале писать могут только админы':'Чат заблокирован','error'); } catch(e) {}
 
   if (!currentChatId) return;
   if (currentUser.mutedUntil && Date.now() < currentUser.mutedUntil) return showToast('Вы в муте','error');
@@ -2432,9 +2445,9 @@ function sendMsg(){
   if(!text || !currentChatId) return;
   if(currentUser.mutedUntil && Date.now() < currentUser.mutedUntil) return showToast('Вы в муте','error');
   if(currentChatId === 'news') return showToast('Публикация только через админку','error');
-  // Блокировка: в личке нельзя писать, если кто-то кого-то заблокировал
   const _chatSend = chatsCache.find(c => c.id === currentChatId);
-  if (_chatSend && _chatSend.type === 'private' && isChatBlocked(_chatSend)) {
+  if (_chatSend && !canPostToChat(_chatSend)) {
+    if (_chatSend.type === 'channel') return showToast('В канале писать могут только админы', 'error');
     return showToast('Нельзя отправить: пользователь в блок-листе', 'error');
   }
   
@@ -2835,11 +2848,32 @@ function isChatBlocked(chat) {
   return false;
 }
 
+function canPostToChat(chat) {
+  if (!chat || !currentUser) return false;
+  if (chat.id === 'news') return false;
+  if (chat.type === 'channel') {
+    return chat.owner === currentUser.username || (chat.admins || []).includes(currentUser.username);
+  }
+  if (chat.type === 'private' && isChatBlocked(chat)) return false;
+  return true;
+}
 function updateBlockedChatUI(chat) {
   const area = document.getElementById('input-area');
-  const bar = document.getElementById('blocked-bar');
   if (!area) return;
-  const blocked = isChatBlocked(chat);
+  const bar = document.getElementById('blocked-bar');
+  if (!chat) {
+    area.style.display = 'flex';
+    if (bar) bar.style.display = 'none';
+    return;
+  }
+  // Каналы: писать только владелец/админы (как в Telegram)
+  if (chat.type === 'channel' || chat.id === 'news') {
+    const can = canPostToChat(chat);
+    area.style.display = can ? 'flex' : 'none';
+    if (bar) bar.style.display = 'none';
+    return;
+  }
+  const blocked = chat.type === 'private' && isChatBlocked(chat);
   if (blocked) {
     area.style.display = 'none';
     let el = document.getElementById('blocked-bar');
@@ -4186,6 +4220,7 @@ function rejectPassRequest(reqId) {
 document.documentElement.setAttribute('data-theme', safeGet('mds_theme', 'dark') || 'dark');
 document.body.style.fontSize = fontSize+'px';
 applyLang();
+try { document.documentElement.lang = (lang==='en'?'en':(lang==='tt'?'tt':'ru')); } catch(e) {}
 // Иконка темы при старте
 (function(){
   const th = safeGet('mds_theme', 'dark') || 'dark';
