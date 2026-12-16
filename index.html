@@ -112,6 +112,12 @@ input:focus, textarea:focus { box-shadow: 0 0 0 2px var(--accent-soft); }
 .msg-reaction-chip.mine { background: var(--accent-soft); border-color: var(--accent); }
 .msg-reaction-chip .rc-count { font-size: 11px; color: var(--text2); font-weight: 600; }
 .msg-reaction-chip.mine .rc-count { color: var(--accent); }
+.msg-reaction-total {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px;
+  font-size: 11px; font-weight: 700; color: var(--text2);
+  background: var(--bg3); border: 1px solid var(--border);
+}
 .react-picker {
   display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto;
   padding: 10px 12px 6px; border-bottom: 1px solid var(--border);
@@ -627,31 +633,35 @@ function safeSet(key, value) {
   } catch (e) {}
 }
 
-// Persistence: на file:// / sandbox / null origin LOCAL даёт SecurityError — сразу NONE
+// Persistence: LOCAL по умолчанию, чтобы обновление страницы не выкидывало из аккаунта
+var authPersistenceReady = Promise.resolve();
 (function setupAuthPersistence() {
   function useNone() {
     try { return auth.setPersistence(firebase.auth.Auth.Persistence.NONE); } catch (e) { return Promise.resolve(); }
   }
   function useLocal() {
-    try { return auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch (e) { return useNone(); }
+    try { return auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch (e) { return Promise.reject(e); }
   }
-  var originOk = false;
-  try {
-    var o = (typeof location !== 'undefined' && location.origin) ? location.origin : '';
-    originOk = !!o && o !== 'null' && o.indexOf('http') === 0;
-  } catch (e) { originOk = false; }
+  function useSession() {
+    try { return auth.setPersistence(firebase.auth.Auth.Persistence.SESSION); } catch (e) { return useNone(); }
+  }
   var storageOk = false;
   try {
     var ls = window.localStorage;
-    var t = '__mds_t';
-    ls.setItem(t, '1');
-    ls.removeItem(t);
+    var k = '__mds_t';
+    ls.setItem(k, '1');
+    ls.removeItem(k);
     storageOk = true;
   } catch (e) { storageOk = false; }
-  if (originOk && storageOk) {
-    useLocal().catch(function () { useNone(); });
+
+  if (storageOk) {
+    // http, https, capacitor, file+WebView — пробуем сохранить сессию
+    authPersistenceReady = useLocal().catch(function (err) {
+      console.warn('LOCAL persistence failed', err);
+      return useSession();
+    }).catch(function () { return useNone(); });
   } else {
-    useNone();
+    authPersistenceReady = useNone();
   }
 })();
 
@@ -1135,6 +1145,7 @@ function confirmLogout(){
   ]).then(ok => { if (ok) auth.signOut(); });
 }
 
+authPersistenceReady.then(function () {
 auth.onAuthStateChanged(user => {
   if(user){
     if(unsubProfile) unsubProfile();
@@ -1164,6 +1175,7 @@ auth.onAuthStateChanged(user => {
             }
             // showApp только при первом входе — иначе heartbeat lastSeen закрывает чат
             if (firstLoad) {
+              try { if (user && user.uid) safeSet('mds_last_uid', user.uid); } catch (e) {}
               showApp();
             } else {
               updateDrawerHeader();
@@ -1215,6 +1227,17 @@ auth.onAuthStateChanged(user => {
     document.getElementById('btn-login').textContent='Войти';
     closeAllModals();
   }
+});
+}).catch(function (e) {
+  console.warn('authPersistenceReady', e);
+  try {
+    auth.onAuthStateChanged(function (user) {
+      if (!user) {
+        document.getElementById('app').style.display='none';
+        document.getElementById('auth-screen').style.display='flex';
+      }
+    });
+  } catch (e2) {}
 });
 
 const ONLINE_MS = 2.5 * 60 * 1000; // 2.5 минуты
@@ -2675,13 +2698,18 @@ function renderReactionsHTML(m) {
   keys.sort(function (a, b) { return reactions[b].length - reactions[a].length; });
   var me = currentUser && currentUser.username;
   var html = '<div class="msg-reactions" onclick="event.stopPropagation()">';
+  var total = 0;
   keys.forEach(function (emoji) {
     var users = reactions[emoji] || [];
+    total += users.length;
     var mine = me && users.indexOf(me) >= 0;
-    html += '<span class="msg-reaction-chip' + (mine ? ' mine' : '') + '" data-emoji="' + emoji + '" onclick="event.stopPropagation();toggleReaction(\'' + m.id + '\',\'' + emoji + '\')">' +
-      emoji + (users.length > 1 ? '<span class="rc-count">' + users.length + '</span>' : '') +
+    html += '<span class="msg-reaction-chip' + (mine ? ' mine' : '') + '" data-emoji="' + emoji + '" title="' + users.length + '" onclick="event.stopPropagation();toggleReaction(\'' + m.id + '\',\'' + emoji + '\')">' +
+      emoji + '<span class="rc-count">' + users.length + '</span>' +
       '</span>';
   });
+  if (total > 0 && keys.length > 1) {
+    html += '<span class="msg-reaction-total" title="Всего">' + total + '</span>';
+  }
   html += '</div>';
   return html;
 }
