@@ -138,6 +138,38 @@ input:focus, textarea:focus { box-shadow: 0 0 0 2px var(--accent-soft); }
   0% { opacity: 1; transform: translateY(0) scale(1); }
   100% { opacity: 0; transform: translateY(-48px) scale(1.4); }
 }
+
+.pinned-bar {
+  display: none; align-items: center; gap: 10px; padding: 8px 14px;
+  background: var(--bg2); border-bottom: 1px solid var(--border);
+  cursor: pointer; flex-shrink: 0; min-height: 48px;
+}
+.pinned-bar.show { display: flex; }
+.pinned-bar-icon { font-size: 16px; flex-shrink: 0; }
+.pinned-bar-text { flex: 1; min-width: 0; }
+.pinned-bar-label { font-size: 12px; color: var(--accent); font-weight: 600; }
+.pinned-bar-preview { font-size: 13px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pinned-bar-unpin { background: none; color: var(--text2); font-size: 18px; padding: 4px 8px; }
+.chat-avatar-edit {
+  position: relative; width: 72px; height: 72px; margin: 0 auto 12px;
+  border-radius: 50%; overflow: hidden; background: var(--accent);
+  display: flex; align-items: center; justify-content: center; color: #fff; font-size: 28px;
+}
+.chat-avatar-edit img { width: 100%; height: 100%; object-fit: cover; }
+.chat-avatar-edit .cae-btn {
+  position: absolute; inset: 0; background: rgba(0,0,0,.45);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: opacity .15s; font-size: 13px; color: #fff; cursor: pointer;
+}
+.chat-avatar-edit:hover .cae-btn, .chat-avatar-edit.can-edit .cae-btn { opacity: 1; }
+.add-members-list { max-height: 200px; overflow-y: auto; margin-top: 8px; }
+.add-member-row {
+  display: flex; align-items: center; gap: 10px; padding: 8px 0;
+  border-bottom: 1px solid var(--border); cursor: pointer;
+}
+.add-member-row:hover { background: var(--bg3); }
+.msg.pinned-msg-highlight { box-shadow: 0 0 0 2px var(--accent); }
+
 .messages { scroll-behavior: smooth; }
 .chat-item { transition: background var(--transition), transform .15s ease; }
 .modal { animation: toastIn .25s ease; }
@@ -413,7 +445,15 @@ input:focus, textarea:focus { box-shadow: 0 0 0 2px var(--accent-soft); }
         <div class="info" onclick="openChatInfo()" style="cursor:pointer;"><div class="name" id="chat-name"></div><div class="status" id="chat-status"></div></div>
         <button style="padding:8px;opacity:.7;font-size:20px;" onclick="event.stopPropagation();openChatInfo()">⋮</button>
       </div>
-      <div class="messages" id="messages"></div><div class="typing" id="typing">печатает...</div>
+      <div class="pinned-bar" id="pinned-bar" onclick="jumpToPinnedMsg()">
+  <div class="pinned-bar-icon">📌</div>
+  <div class="pinned-bar-text">
+    <div class="pinned-bar-label">Закреплённое сообщение</div>
+    <div class="pinned-bar-preview" id="pinned-preview"></div>
+  </div>
+  <button type="button" class="pinned-bar-unpin" id="pinned-unpin-btn" onclick="event.stopPropagation();unpinMessage()" title="Открепить" style="display:none;">×</button>
+</div>
+<div class="messages" id="messages"></div><div class="typing" id="typing">печатает...</div>
       <div class="reply-bar" id="reply-bar">
   <div class="reply-bar-content">
     <div class="reply-bar-title" id="reply-bar-title">Ответ</div>
@@ -1585,7 +1625,7 @@ function renderChatList(){
     if(c.type==='private'){ const other=(c.members||[]).find(m=>m!==currentUser.username); const u=usersCache.find(x=>x.username===other); title=getContactName(other); badges=u?(u.badges||[]):[]; avContent=u&&u.avatar?`<img src="${u.avatar}">`:((title[0]||'?')).toUpperCase(); }
     else if(c.type==='support' || c.id==='support'){ return; }
     else if(c.id==='news'){ avContent='📢'; title=(I18N[lang]||I18N.ru).news; }
-    else { avContent=(c.title[0]||'?').toUpperCase(); }
+    else { avContent=c.avatar?('<img src="'+c.avatar+'">'):((c.title[0]||'?').toUpperCase()); }
     const last=c.lastMsg||'';
     const time=c.lastTime?new Date(c.lastTime).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
     const pinned=pins.includes(c.id);
@@ -1673,7 +1713,8 @@ function openChat(id, forceChat){
       statusEl.style.color = '';
     }
   }
-  document.getElementById('chat-avatar').innerHTML=av;
+  document.getElementById('chat-avatar').innerHTML = (chat.avatar ? ('<img src="'+chat.avatar+'">') : av);
+  try { updatePinnedBar(chat); } catch (e) {}
   document.getElementById('input-area').style.display=canWrite?'flex':'none';
   try { updateBlockedChatUI(chat); } catch(e) {}
   const myWall=(currentUser.wallpapers||{})[id]; const wp=WALLPAPERS.find(w=>w.id===myWall)||WALLPAPERS[0]; document.getElementById('messages').style.background=wp.color;
@@ -2902,6 +2943,12 @@ function showMsgMenu(m, isOut, chatType) {
   // Channels / news: copy; creators can delete news posts
   if (chatType === 'channel' || currentChatId === 'news') {
     html += `<div class="msg-menu-item" onclick="copyMsg()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Копировать</div>`;
+    try {
+      const _ch = chatsCache.find(c => c.id === currentChatId);
+      if (_ch && isChatOwnerOrAdmin(_ch)) {
+        html += `<div class="msg-menu-item" onclick="pinMessage()">📌 Закрепить</div>`;
+      }
+    } catch (e) {}
     const isCreator = currentUser && (currentUser.badges || []).includes('creator');
     if (currentChatId === 'news' && isCreator) {
       html += `<div class="msg-menu-item danger" onclick="askDeleteNewsMsg()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Удалить новость</div>`;
@@ -2912,6 +2959,12 @@ function showMsgMenu(m, isOut, chatType) {
     
     // Copy — always
     html += `<div class="msg-menu-item" onclick="copyMsg()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Копировать</div>`;
+    try {
+      const _ch2 = chatsCache.find(c => c.id === currentChatId);
+      if (_ch2 && ( _ch2.type === 'private' || isChatOwnerOrAdmin(_ch2) )) {
+        html += `<div class="msg-menu-item" onclick="pinMessage()">📌 Закрепить</div>`;
+      }
+    } catch (e) {}
     
     if (isOut) {
       // Own message: Edit (only text) + Delete
@@ -4166,6 +4219,205 @@ function handleDeepLink() {
   } catch (e) { console.log('deeplink', e); }
 }
 
+
+function isChatOwnerOrAdmin(chat) {
+  if (!chat || !currentUser) return false;
+  if (chat.owner === currentUser.username) return true;
+  return (chat.admins || []).includes(currentUser.username);
+}
+
+function getChatAvatarHTML(chat, sizeClass) {
+  if (!chat) return '?';
+  if (chat.avatar) return '<img src="' + chat.avatar + '" alt="">';
+  if (chat.id === 'news') return '📢';
+  var t = chat.title || '?';
+  return (t[0] || '?').toUpperCase();
+}
+
+function updatePinnedBar(chat) {
+  var bar = document.getElementById('pinned-bar');
+  var prev = document.getElementById('pinned-preview');
+  var unpinBtn = document.getElementById('pinned-unpin-btn');
+  if (!bar) return;
+  var pin = chat && chat.pinnedMessage;
+  if (pin && pin.id) {
+    bar.classList.add('show');
+    var text = pin.text || '';
+    if (pin.type === 'photo' || pin.type === 'image') text = '📷 Фото' + (pin.text ? ': ' + pin.text : '');
+    else if (pin.type === 'video') text = '🎥 Видео' + (pin.text ? ': ' + pin.text : '');
+    else if (pin.type === 'voice') text = '🎤 Голосовое';
+    else if (pin.type === 'circle') text = '⭕ Кружок';
+    if (prev) prev.textContent = (pin.from ? pin.from + ': ' : '') + (text || 'Сообщение');
+    if (unpinBtn) {
+      var can = isChatOwnerOrAdmin(chat) || (chat && chat.type === 'private');
+      unpinBtn.style.display = can ? 'block' : 'none';
+    }
+  } else {
+    bar.classList.remove('show');
+    if (prev) prev.textContent = '';
+    if (unpinBtn) unpinBtn.style.display = 'none';
+  }
+}
+
+function jumpToPinnedMsg() {
+  var chat = chatsCache.find(function (c) { return c.id === currentChatId; });
+  if (!chat || !chat.pinnedMessage || !chat.pinnedMessage.id) return;
+  var el = document.querySelector('.msg[data-msg-id="' + chat.pinnedMessage.id + '"]');
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('pinned-msg-highlight');
+    setTimeout(function () { el.classList.remove('pinned-msg-highlight'); }, 1600);
+  } else {
+    showToast('Сообщение не загружено в ленте', 'info');
+  }
+}
+
+function pinMessage() {
+  if (!currentMsgMenuData || !currentMsgMenuData.m || !currentChatId) return;
+  var chat = chatsCache.find(function (c) { return c.id === currentChatId; });
+  if (!chat) return;
+  var can = isChatOwnerOrAdmin(chat) || chat.type === 'private';
+  if (!can) return showToast('Нет прав закрепить', 'error');
+  var m = currentMsgMenuData.m;
+  var preview = (m.text || '').slice(0, 120);
+  var pinnedMessage = {
+    id: m.id,
+    text: preview,
+    from: m.from || '',
+    type: m.type || 'text',
+    time: m.time || Date.now()
+  };
+  closeMsgMenu();
+  db.collection('chats').doc(currentChatId).update({ pinnedMessage: pinnedMessage }).then(function () {
+    chat.pinnedMessage = pinnedMessage;
+    updatePinnedBar(chat);
+    showToast('Сообщение закреплено', 'success');
+  }).catch(function (e) {
+    console.error(e);
+    showToast('Не удалось закрепить', 'error');
+  });
+}
+
+function unpinMessage() {
+  if (!currentChatId) return;
+  var chat = chatsCache.find(function (c) { return c.id === currentChatId; });
+  if (!chat) return;
+  var can = isChatOwnerOrAdmin(chat) || chat.type === 'private';
+  if (!can) return showToast('Нет прав', 'error');
+  db.collection('chats').doc(currentChatId).update({
+    pinnedMessage: firebase.firestore.FieldValue.delete()
+  }).then(function () {
+    delete chat.pinnedMessage;
+    updatePinnedBar(chat);
+    showToast('Сообщение откреплено', 'success');
+  }).catch(function (e) {
+    console.error(e);
+    showToast('Не удалось открепить', 'error');
+  });
+}
+
+function changeChatAvatar() {
+  if (!currentChatId) return;
+  var chat = chatsCache.find(function (c) { return c.id === currentChatId; });
+  if (!chat || !isChatOwnerOrAdmin(chat)) return showToast('Только создатель/админ', 'error');
+  if (chat.type !== 'group' && chat.type !== 'channel') return;
+  var inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = 'image/*';
+  inp.onchange = function () {
+    var file = inp.files && inp.files[0];
+    if (!file) return;
+    compressImageFile(file, 256, 0.7).then(function (blob) {
+      return blobToDataUrl(blob);
+    }).then(function (dataUrl) {
+      if (!dataUrl || dataUrl.length > 900000) {
+        showToast('Картинка слишком большая', 'error');
+        return;
+      }
+      return db.collection('chats').doc(currentChatId).update({ avatar: dataUrl }).then(function () {
+        chat.avatar = dataUrl;
+        showToast('Аватар обновлён', 'success');
+        try { openChatInfo(); } catch (e) {}
+        try { renderChatList(); } catch (e) {}
+        var av = document.getElementById('chat-avatar');
+        if (av) av.innerHTML = '<img src="' + dataUrl + '">';
+      });
+    }).catch(function (e) {
+      console.error(e);
+      showToast('Не удалось обновить аватар', 'error');
+    });
+  };
+  inp.click();
+}
+
+function saveChannelDesc() {
+  if (!currentChatId) return;
+  var chat = chatsCache.find(function (c) { return c.id === currentChatId; });
+  if (!chat || chat.type !== 'channel' || !isChatOwnerOrAdmin(chat)) return showToast('Нет прав', 'error');
+  var el = document.getElementById('channel-desc-input');
+  var desc = el ? (el.value || '').trim().slice(0, 500) : '';
+  db.collection('chats').doc(currentChatId).update({ desc: desc }).then(function () {
+    chat.desc = desc;
+    showToast('Описание сохранено', 'success');
+    try { openChatInfo(); } catch (e) {}
+  }).catch(function (e) {
+    console.error(e);
+    showToast('Не удалось сохранить', 'error');
+  });
+}
+
+function addMemberFromContacts(username) {
+  username = (username || '').trim().toLowerCase().replace('@', '');
+  if (!username || !currentChatId) return;
+  var chat = chatsCache.find(function (c) { return c.id === currentChatId; });
+  if (!chat || chat.type !== 'group') return;
+  if (!isChatOwnerOrAdmin(chat) && !chat.canMembersAdd) return showToast('Нет прав добавлять', 'error');
+  if (!isChatOwnerOrAdmin(chat) && chat.canMembersAdd && chat.owner !== currentUser.username) {
+    // members can add if allowed
+  }
+  if ((chat.members || []).includes(username)) return showToast('Уже в группе', 'info');
+  if (!isInContacts(username) && !isChatOwnerOrAdmin(chat)) {
+    return showToast('Можно добавлять только из контактов', 'error');
+  }
+  // owner/admin: still prefer contacts list UI, but allow if user exists
+  var u = usersCache.find(function (x) { return x.username === username; });
+  if (!u) return showToast('Пользователь не найден', 'error');
+  db.collection('chats').doc(currentChatId).update({
+    members: firebase.firestore.FieldValue.arrayUnion(username)
+  }).then(function () {
+    chat.members = chat.members || [];
+    if (chat.members.indexOf(username) < 0) chat.members.push(username);
+    showToast('Добавлен @' + username, 'success');
+    try { openChatInfo(); } catch (e) {}
+  }).catch(function (e) {
+    console.error(e);
+    showToast('Не удалось добавить', 'error');
+  });
+}
+
+function renderAddMembersFromContacts(chat) {
+  var contacts = (currentUser && currentUser.contacts) || [];
+  var members = chat.members || [];
+  var list = contacts.filter(function (u) { return members.indexOf(u) < 0; });
+  if (!list.length) {
+    return '<div style="font-size:13px;color:var(--text2);padding:8px 0;">Нет контактов для добавления</div>';
+  }
+  var html = '<div class="add-members-list">';
+  list.forEach(function (uname) {
+    var u = usersCache.find(function (x) { return x.username === uname; });
+    var dn = getContactName(uname);
+    var av = u && u.avatar ? '<img src="' + u.avatar + '" style="width:100%;height:100%;object-fit:cover;">' : (dn[0] || '?').toUpperCase();
+    html += '<div class="add-member-row" onclick="addMemberFromContacts(\'' + uname + '\')">' +
+      '<div style="width:36px;height:36px;border-radius:50%;background:var(--accent);overflow:hidden;display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;">' + av + '</div>' +
+      '<div style="flex:1;min-width:0;"><div style="font-weight:600;font-size:14px;">' + escapeHtml(dn) + '</div>' +
+      '<div style="font-size:12px;color:var(--text2);">@' + escapeHtml(uname) + '</div></div>' +
+      '<span style="color:var(--accent);font-size:20px;">+</span></div>';
+  });
+  html += '</div>';
+  return html;
+}
+
+
 function openChatInfo(){
   if(!currentChatId) return;
   let chat=chatsCache.find(c=>c.id===currentChatId);
@@ -4202,8 +4454,11 @@ function openChatInfo(){
     }
     document.getElementById('info-title').textContent = display || 'Чат';
   } else if (chat.type === 'group' || chat.type === 'channel') {
-    if(chat.username) html+=`<p><b>@${escapeHtml(chat.username)}</b></p>`;
-    if(chat.desc) html+=`<p>${escapeHtml(chat.desc)}</p>`;
+    // Аватар группы/канала
+    const avContent = chat.avatar ? `<img src="${chat.avatar}">` : (chat.id==='news'?'📢':(chat.title||'?')[0].toUpperCase());
+    html += `<div class="chat-avatar-edit ${isOwner||isAdmin?'can-edit':''}" ${isOwner||isAdmin?`onclick="changeChatAvatar()"`:''}>${avContent}${isOwner||isAdmin?'<div class="cae-btn">📷 Сменить</div>':''}</div>`;
+    if(chat.username) html+=`<p style="text-align:center;"><b>@${escapeHtml(chat.username)}</b></p>`;
+    if(chat.desc && !(isOwner||isAdmin && chat.type==='channel')) html+=`<p style="text-align:center;color:var(--text2);font-size:14px;">${escapeHtml(chat.desc)}</p>`;
     // Как в Telegram: в канале владелец не виден подписчикам
     if (chat.type === 'group' || isOwner || isAdmin) {
       html+=`<p><b>Владелец:</b> @${escapeHtml(chat.owner||'')}</p>`;
@@ -4211,6 +4466,15 @@ function openChatInfo(){
     if (chat.type === 'channel') {
       const vis = chat.visibility || 'public';
       html += `<p style="color:var(--text2);font-size:13px;">${vis === 'private' ? '🔒 Приватный канал' : '🌐 Открытый канал'} · ${(chat.members||[]).length} подп.</p>`;
+      // Описание канала — редактирование для создателя
+      if (isOwner || isAdmin) {
+        html += `<div style="margin-top:12px;"><div style="font-size:12px;color:var(--accent);font-weight:600;margin-bottom:6px;">ОПИСАНИЕ</div>
+          <textarea id="channel-desc-input" rows="3" style="width:100%;border-radius:12px;padding:10px;background:var(--bg3);font-size:14px;" placeholder="Описание канала...">${escapeHtml(chat.desc||'')}</textarea>
+          <button class="btn-primary" style="width:100%;margin-top:8px;" onclick="saveChannelDesc()">Сохранить описание</button>
+        </div>`;
+      } else if (chat.desc) {
+        html += `<p style="margin-top:10px;color:var(--text2);font-size:14px;">${escapeHtml(chat.desc)}</p>`;
+      }
     }
     html+=`<button class="btn-primary" style="width:100%;margin-top:14px;" onclick="openWallpaper()">Сменить обои</button>`;
     const pins=currentUser.pins||[]; const pinned=pins.includes(currentChatId);
@@ -4260,6 +4524,13 @@ function openChatInfo(){
         </div>`;
       });
       html += `</div>`;
+      // Добавить из контактов (создатель / админ / если canMembersAdd)
+      if (isOwner || isAdmin || chat.canMembersAdd) {
+        html += `<div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
+          <div style="font-size:12px;color:var(--accent);font-weight:600;margin-bottom:6px;">ДОБАВИТЬ ИЗ КОНТАКТОВ</div>
+          ${renderAddMembersFromContacts(chat)}
+        </div>`;
+      }
     }
     document.getElementById('info-title').textContent = chat.title || 'Инфо';
   } else {
