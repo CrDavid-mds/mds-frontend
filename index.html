@@ -50,8 +50,12 @@ input:focus, textarea:focus { box-shadow: 0 0 0 2px var(--accent-soft); }
 .tab { flex: 1; text-align: center; padding: 13px 4px; font-size: 14px; font-weight: 500; color: var(--text2); cursor: pointer; border-bottom: 2px solid transparent; transition: color var(--transition); }
 .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
 .chat-list { flex: 1; overflow-y: auto; }
-.fab-wrap { position: fixed; right: 16px; bottom: 20px; z-index: 2500; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
+.fab-wrap { position: fixed; right: 20px; bottom: 24px; z-index: 4000; display: flex !important; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; visibility: visible !important; opacity: 1 !important; }
 .fab-wrap > * { pointer-events: auto; }
+@media (min-width: 761px) {
+  .fab-wrap { right: 28px; bottom: 28px; }
+  #app.show:not(.chat-open) .fab-wrap { display: flex !important; }
+}
 .fab-item { cursor: pointer; }
 .fab-main { width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: #fff; box-shadow: 0 4px 16px rgba(139,92,246,.45); display: flex; align-items: center; justify-content: center; transition: transform .2s, background .2s; }
 .fab-main:hover { background: var(--accent2); transform: scale(1.05); }
@@ -66,7 +70,7 @@ input:focus, textarea:focus { box-shadow: 0 0 0 2px var(--accent-soft); }
 .fab-item-btn svg { width: 22px; height: 22px; }
 .fab-backdrop { display: none; position: fixed; inset: 0; z-index: 2400; background: rgba(0,0,0,.25); }
 .fab-backdrop.show { display: block; }
-#app.chat-open .fab-wrap { display: none; }
+#app.chat-open .fab-wrap { display: none !important; }
 #app.chat-open .fab-backdrop { display: none !important; }
 .chat-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; cursor: pointer; transition: background var(--transition); }
 .chat-item:hover, .chat-item.active { background: var(--bg3); }
@@ -204,7 +208,22 @@ input:focus, textarea:focus { box-shadow: 0 0 0 2px var(--accent-soft); }
 .reply-bar-text { font-size: 13px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .reply-bar-close { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; color: var(--text2); flex-shrink: 0; }
 .reply-bar-close:hover { background: var(--bg4); }
-.typing { font-size: 13px; color: var(--text2); padding: 0 16px 6px; min-height: 20px; display: none; }
+.typing { font-size: 13px; color: var(--accent); padding: 0 16px 6px; min-height: 18px; display: none; font-style: italic; }
+.typing.show { display: block; }
+.mute-bar {
+  display: none; padding: 14px 16px; background: var(--bg2);
+  border-top: 1px solid var(--border); text-align: center;
+  font-size: 14px; color: var(--text2); flex-shrink: 0;
+}
+.mute-bar.show { display: block; }
+.mute-bar b { color: var(--text); }
+.muted-list { max-height: 220px; overflow-y: auto; margin-top: 10px; }
+.muted-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px;
+}
+.muted-row button { padding: 6px 12px; border-radius: 10px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; }
+
 .input-area { padding: 8px 12px 10px; background: var(--bg2); display: flex; gap: 6px; align-items: flex-end; border-top: 1px solid var(--border); flex-shrink: 0; }
 .input-area textarea { flex: 1; resize: none; max-height: 120px; min-height: 42px; padding: 10px 16px; border-radius: 22px; font-size: 15px; line-height: 1.35; background: var(--bg3); }
 .attach-btn { width: 44px; height: 44px; border-radius: 50%; background: var(--bg4); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--text); }
@@ -454,6 +473,7 @@ input:focus, textarea:focus { box-shadow: 0 0 0 2px var(--accent-soft); }
   <button type="button" class="pinned-bar-unpin" id="pinned-unpin-btn" onclick="event.stopPropagation();unpinMessage()" title="Открепить" style="display:none;">×</button>
 </div>
 <div class="messages" id="messages"></div><div class="typing" id="typing">печатает...</div>
+<div class="mute-bar" id="mute-bar"></div>
       <div class="reply-bar" id="reply-bar">
   <div class="reply-bar-content">
     <div class="reply-bar-title" id="reply-bar-title">Ответ</div>
@@ -475,9 +495,8 @@ input:focus, textarea:focus { box-shadow: 0 0 0 2px var(--accent-soft); }
   <button type="button" class="attach-btn" id="attach-btn" onclick="openAttachPicker()" title="Фото/видео">
     <svg viewBox="0 0 24 24" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
   </button>
-  <input type="file" id="attach-input" accept="image/*,video/*" style="display:none" onchange="onAttachSelected(event)">
+  <input type="file" id="attach-input" accept="image/*,video/*,*/*" style="display:none" onchange="onAttachSelected(event)">
   <textarea id="msg-input" rows="1" placeholder="Сообщение..." lang="ru" inputmode="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg()}" oninput="autoResize(this);toggleVoiceBtn()" onkeyup="toggleVoiceBtn()"></textarea>
-  <button class="circle-btn" id="circle-btn" onclick="openCircleRecorder()" title="Кружок"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg></button>
   <button class="voice-btn" id="voice-btn" onclick="toggleRecording()" title="Голосовое"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm-1-9c0-.55.45-1 1-1s1 .45 1 1v6c0 .55-.45 1-1 1s-1-.45-1-1V5zm6 6c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg></button>
   <button class="send-btn" id="send-btn" onclick="sendMsg()" style="display:none;"><svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button>
 </div>
@@ -486,41 +505,6 @@ input:focus, textarea:focus { box-shadow: 0 0 0 2px var(--accent-soft); }
   <button type="button" class="lb-close" onclick="closeMediaLightbox(event)">×</button>
   <div id="media-lightbox-content" onclick="event.stopPropagation()"></div>
 </div>
-<!-- Circle recorder overlay -->
-<div class="circle-overlay" id="circle-overlay">
-  <button class="circle-close" onclick="closeCircleRecorder()">×</button>
-  <div class="circle-preview-wrap">
-    <video id="circle-preview" autoplay muted playsinline></video>
-  </div>
-  <div class="circle-rec-controls">
-    <div class="circle-timer" id="circle-timer">0:00</div>
-    <button class="circle-rec-btn" id="circle-rec-btn" onclick="toggleCircleRecord()">
-      <div class="rec-inner"></div>
-    </button>
-    <div style="color:#aaa;font-size:13px;">Нажми для записи · макс. 15 сек</div>
-  </div>
-</div>
-    </div>
-  </div>
-</div>
-
-<div class="drawer-bg" id="drawer-bg" onclick="closeDrawer()"></div>
-<div class="drawer" id="drawer">
-  <div class="drawer-header"><div class="av" id="drawer-avatar"></div><div class="uname" id="drawer-name"></div><div class="usub" id="drawer-user"></div></div>
-  <div class="drawer-body">
-    <div class="drawer-item" onclick="openProfileEdit()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span data-i18n="menu_profile">Профиль / Аватар</span></div>
-    <div class="drawer-item" onclick="openSettings()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span data-i18n="menu_settings">Настройки</span></div>
-    <div class="drawer-item" onclick="openSearchPeople()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><span data-i18n="menu_search">Найти людей</span></div>
-    <div class="drawer-item" onclick="openSearchChannels()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/><path d="M22 2L11 13"/></svg><span data-i18n="menu_search_channel">Найти канал</span></div>
-    <div class="drawer-item" onclick="openUserVerifRequest()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span data-i18n="menu_verif">Подать на верификацию</span></div>
-    <div class="drawer-item" id="admin-entry" style="display:none" onclick="openAdminLogin()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span data-i18n="menu_admin">Админ-панель</span></div>
-    <div class="drawer-item" id="mod-entry" style="display:none" onclick="openModPanel()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg><span data-i18n="menu_mod">Панель модератора</span></div>
-    <div class="drawer-item" onclick="openCreateChat()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v6M9 10h6"/></svg><span data-i18n="menu_newchat">Новый чат</span></div>
-    <div class="drawer-item danger" onclick="confirmLogout()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg><span data-i18n="menu_logout">Выйти</span></div>
-  </div>
-  <div class="drawer-footer">creator Давид Сибгатуллин</div>
-</div>
-
 <div class="modal-bg" id="settings-modal"><div class="modal"><span class="close-x" onclick="closeModal('settings-modal')">×</span><h2>Настройки</h2><div class="admin-section"><h3>Размер шрифта</h3><div class="font-row"><button onclick="changeFont(-1)">A−</button><span class="font-value" id="font-value">15</span><button onclick="changeFont(1)">A+</button></div></div><div class="admin-section"><h3>Язык</h3><div class="lang-option" data-lang="ru" onclick="setLang('ru')"><span><span class="lang-flag">🇷🇺</span> Русский</span><span class="check" id="check-ru">✓</span></div><div class="lang-option" data-lang="en" onclick="setLang('en')"><span><span class="lang-flag">🇺🇸</span> English</span><span class="check" id="check-en" style="display:none">✓</span></div><div class="lang-option" data-lang="tt" onclick="setLang('tt')"><span><img class="lang-flag-img" src="data:image/png;base64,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" alt="tt"> Татарча</span><span class="check" id="check-tt" style="display:none">✓</span></div></div><div class="admin-section"><h3>Кто может вам писать</h3><div class="privacy-opt" data-p="everyone" onclick="setPrivacy('everyone')"><span>Все</span><span class="check" id="p-everyone">✓</span></div><div class="privacy-opt" data-p="contacts" onclick="setPrivacy('contacts')"><span>Только контакты</span><span class="check" id="p-contacts" style="display:none">✓</span></div><div class="privacy-opt" data-p="verified" onclick="setPrivacy('verified')"><span>Люди с галочкой</span><span class="check" id="p-verified" style="display:none">✓</span></div><div class="privacy-opt" data-p="nobody" onclick="setPrivacy('nobody')"><span>Никто</span><span class="check" id="p-nobody" style="display:none">✓</span></div></div>
 <div class="admin-section"><h3>Безопасность</h3>
 <button class="btn-primary" style="width:100%;padding:12px;font-size:14px;" onclick="openPassChangeModal()">Сменить пароль</button>
@@ -577,7 +561,10 @@ input:focus, textarea:focus { box-shadow: 0 0 0 2px var(--accent-soft); }
 
 <div class="modal-bg" id="admin-modal"><div class="modal" style="max-width:520px;"><span class="close-x" onclick="closeModal('admin-modal')">×</span><h2>Админ-панель MDS</h2><div class="admin-section"><h3>Пользователи: <span id="user-count">0</span></h3><div id="admin-users" style="max-height:180px;overflow-y:auto;"></div></div><div class="admin-section"><h3>Галочки</h3><input type="text" id="badge-user" placeholder="Юзернейм"><div class="badge-btns"><button onclick="grantBadge('verified')">✓ Обычная</button><button onclick="grantBadge('mod')">✓ Модер</button><button onclick="grantBadge('creator')">✓ Создатель</button><button onclick="grantBadge('ech')">✓ Эчпочмак</button><button onclick="grantBadge('yt')">✓ YT</button><button onclick="grantBadge('dgram')">✓ MDS</button><button onclick="grantBadge('zov')" style="color:#ef4444;font-weight:800;">Z ZOV</button></div></div><div class="admin-section"><h3>Новости</h3><textarea id="news-text" rows="2"></textarea><button class="btn-primary" style="width:100%;margin-top:8px;" onclick="postNews()">Опубликовать</button></div><div class="admin-section"><h3>Смена пароля <span id="pass-req-count" style="color:var(--text2);font-weight:400;"></span></h3><div id="pass-requests" style="max-height:220px;overflow-y:auto;"></div></div><div class="admin-section"><h3>Заявки аккаунтов</h3><div id="user-verif-requests"></div></div><div class="admin-section"><h3>Заявки каналов</h3><div id="verif-requests"></div></div><div class="admin-section"><h3>Баны пользователей</h3><div id="ban-requests"></div></div><div class="admin-section"><h3>Блокировка каналов</h3><input type="text" id="admin-cban-user" placeholder="@username канала"><input type="text" id="admin-cban-reason" placeholder="Причина" style="margin-top:8px;"><button class="btn-danger" style="width:100%;margin-top:10px;padding:10px;border-radius:10px;" onclick="adminBlockChannel()">Заблокировать канал</button><div id="cban-requests" style="margin-top:12px;max-height:160px;overflow-y:auto;"></div></div></div></div>
 
-<div class="modal-bg" id="mod-modal"><div class="modal" style="max-width:480px;"><span class="close-x" onclick="closeModal('mod-modal')">×</span><h2>Панель модератора</h2><div class="admin-section"><h3>Мут</h3><input type="text" id="mute-user" placeholder="Юзернейм"><div class="badge-btns"><button onclick="doMute(1)">1ч</button><button onclick="doMute(5)">5ч</button><button onclick="doMute(12)">12ч</button><button onclick="doMute(24)">1д</button><button onclick="doMute(72)">3д</button></div></div><div class="admin-section"><h3>Запрос бана пользователя</h3><input type="text" id="ban-user" placeholder="Юзернейм"><input type="text" id="ban-reason" placeholder="Причина" style="margin-top:8px;"><button class="btn-primary" style="width:100%;margin-top:10px;" onclick="requestBan()">Отправить</button></div><div class="admin-section"><h3>Заявка на блок канала</h3><input type="text" id="cban-channel" placeholder="@username канала"><input type="text" id="cban-reason" placeholder="Причина" style="margin-top:8px;"><button class="btn-primary" style="width:100%;margin-top:10px;" onclick="requestChannelBan()">Отправить заявку</button></div></div></div>
+<div class="modal-bg" id="mod-modal"><div class="modal" style="max-width:480px;"><span class="close-x" onclick="closeModal('mod-modal')">×</span><h2>Панель модератора</h2><div class="admin-section"><h3>Мут</h3><input type="text" id="mute-user" placeholder="Юзернейм"><div class="badge-btns"><button onclick="doMute(1)">1ч</button><button onclick="doMute(5)">5ч</button><button onclick="doMute(12)">12ч</button><button onclick="doMute(24)">1д</button><button onclick="doMute(72)">3д</button></div>
+<div style="margin-top:12px;font-size:12px;color:var(--accent);font-weight:600;">СЕЙЧАС В МУТЕ</div>
+<div class="muted-list" id="muted-users-list"><div style="color:var(--text2);font-size:13px;padding:8px 0;">Нет</div></div>
+</div><div class="admin-section"><h3>Запрос бана пользователя</h3><input type="text" id="ban-user" placeholder="Юзернейм"><input type="text" id="ban-reason" placeholder="Причина" style="margin-top:8px;"><button class="btn-primary" style="width:100%;margin-top:10px;" onclick="requestBan()">Отправить</button></div><div class="admin-section"><h3>Заявка на блок канала</h3><input type="text" id="cban-channel" placeholder="@username канала"><input type="text" id="cban-reason" placeholder="Причина" style="margin-top:8px;"><button class="btn-primary" style="width:100%;margin-top:10px;" onclick="requestChannelBan()">Отправить заявку</button></div></div></div>
 
 <div class="modal-bg" id="uverif-modal"><div class="modal"><span class="close-x" onclick="closeModal('uverif-modal')">×</span><h2 id="uverif-title">Заявка на верификацию</h2>
 <label id="uverif-type-label">Какую галочку хотите?</label>
@@ -649,7 +636,7 @@ var adminListenersAttached = false;
 var unsubPassReq = null;
 var _memStore = {};
 var I18N = null; // predeclare to avoid TDZ
-var REACTIONS_LIST = ['❤️','🥶','😭','😎','💀','😁','🗿','😱','🤙','🥱','🤑','😡','🤩','🤮','🥰','💪','🔥','💋','😂','😏','🤭','😇','🤪','😒','🤓','🥳','🥵','😈','💩','🤡','💯','👋','🤟','👍','👎','👀','⛷️'];
+var REACTIONS_LIST = ['❤️','🥶','😭','😎','💀','😁','🗿','😱','🤙','🥱','🤑','😡','🤩','🤮','🥰','💪','🔥','💋','😂','😏','🤭','😇','🤪','😒','🤓','🥳','🥵','😈','💩','🤡','💯','👋','🤟','👍','👎','👀','⛷️','🐱','❌','✅'];
 var defaultReaction = '❤️';
 
 
@@ -1030,7 +1017,24 @@ function runFabAction(action) {
     showToast('Ошибка: ' + (e.message || e), 'error');
   }
 }
+function ensureFabVisible() {
+  try {
+    var wrap = document.getElementById('fab-wrap');
+    var app = document.getElementById('app');
+    if (!wrap || !app) return;
+    if (app.classList.contains('chat-open')) {
+      wrap.style.display = 'none';
+    } else if (app.classList.contains('show') || app.style.display === 'flex') {
+      wrap.style.display = 'flex';
+      wrap.style.visibility = 'visible';
+      wrap.style.opacity = '1';
+      wrap.style.zIndex = '4000';
+    }
+  } catch (e) {}
+}
 function bindFabUI() {
+  try { ensureFabVisible(); } catch (e) {}
+
   const main = document.getElementById('fab-main');
   if (main && !main.dataset.bound) {
     main.dataset.bound = '1';
@@ -1217,7 +1221,13 @@ auth.onAuthStateChanged(user => {
             if (firstLoad) {
               try { if (user && user.uid) safeSet('mds_last_uid', user.uid); } catch (e) {}
               showApp();
+              try { if (isCurrentlyMuted(currentUser)) startMuteUiTimer(); } catch (e) {}
             } else {
+              try {
+                if (isCurrentlyMuted(currentUser)) { updateMuteInputUI(); startMuteUiTimer(); }
+                else updateMuteInputUI();
+              } catch (e) {}
+
               updateDrawerHeader();
               const badges = currentUser.badges || [];
               const hasMod = badges.includes('mod') || badges.includes('creator');
@@ -1380,7 +1390,7 @@ function showMessageNotification(title, body, chatId) {
 }
 
 function showApp(){
-  document.getElementById('auth-screen').style.display='none'; const app=document.getElementById('app'); app.style.display='flex'; app.classList.add('show'); app.classList.remove('chat-open'); try{bindFabUI();}catch(e){} try{mdsEnsureListState();}catch(e){}
+  document.getElementById('auth-screen').style.display='none'; const app=document.getElementById('app'); app.style.display='flex'; app.classList.add('show'); app.classList.remove('chat-open'); try{bindFabUI();}catch(e){} try{ensureFabVisible();}catch(e){} try{mdsEnsureListState();}catch(e){}
   updateDrawerHeader();
   const badges = currentUser.badges || [];
   const hasMod = badges.includes('mod') || badges.includes('creator');
@@ -1717,6 +1727,8 @@ function openChat(id, forceChat){
   try { updatePinnedBar(chat); } catch (e) {}
   document.getElementById('input-area').style.display=canWrite?'flex':'none';
   try { updateBlockedChatUI(chat); } catch(e) {}
+  try { updateMuteInputUI(); if (isCurrentlyMuted(currentUser)) startMuteUiTimer(); } catch(e) {}
+  try { bindTypingForChat(id); } catch(e) {}
   const myWall=(currentUser.wallpapers||{})[id]; const wp=WALLPAPERS.find(w=>w.id===myWall)||WALLPAPERS[0]; document.getElementById('messages').style.background=wp.color;
   
   if(unsubMsgs) unsubMsgs();
@@ -1739,7 +1751,7 @@ function openChat(id, forceChat){
           notifTitle = getContactName(other) || ('@' + (other || 'чат'));
         } else if (id === 'news') notifTitle = (I18N[lang]||I18N.ru).news || 'Новости';
         else if (id === 'support' || chat.type === 'support') notifTitle = (I18N[lang]||I18N.ru).support || 'Поддержка';
-        const body = m.type === 'voice' ? '🎤 Голосовое' : (m.type === 'circle' ? '⭕ Кружок' : (m.type === 'photo' || m.type === 'image' ? ('📷 Фото' + (m.text ? ': ' + m.text : '')) : (m.type === 'video' ? ('🎥 Видео' + (m.text ? ': ' + m.text : '')) : (m.text || 'Новое сообщение'))));
+        const body = m.type === 'voice' ? '🎤 Голосовое' : (m.type === 'circle' ? '⭕ Кружок' : (m.type === 'photo' || m.type === 'image' ? ('📷 Фото' + (m.text ? ': ' + m.text : '')) : (m.type === 'video' ? ('🎥 Видео' + (m.text ? ': ' + m.text : '')) : (m.type === 'file' ? ('📄 ' + (m.fileName || 'Файл')) : (m.text || 'Новое сообщение')))));
         showMessageNotification(notifTitle, body, id);
       });
       // Чат открыт — бейдж сбрасываем
@@ -1815,7 +1827,9 @@ function openChat(id, forceChat){
           <div class="voice-wave">${bars}</div>
           <span class="voice-dur">${formatRecTime(dur)}</span>
         </div>`;
-      } else if (m.type === 'circle' && m.video) {
+      } else if (m.type === 'circle') {
+        bodyHtml = `<div style="padding:6px;color:var(--text2);font-size:13px;">⭕ Кружки отключены</div>`;
+      } else if (false && m.type === 'circle' && m.video) {
         const dur = m.duration || 1;
         bodyHtml = `<div class="circle-msg" data-has-circle="1" onclick="event.stopPropagation();playCircle(this)">
           <video preload="auto" playsinline webkit-playsinline muted x-webkit-airplay="allow"></video>
@@ -1834,6 +1848,16 @@ function openChat(id, forceChat){
         const safe = String(src).replace(/"/g, '&quot;');
         const cap = m.text ? `<div class="media-caption">${escapeHtml(m.text)}</div>` : '';
         bodyHtml = `<div class="msg-media"><video src="${safe}" controls playsinline preload="metadata" onclick="event.stopPropagation()"></video>${cap}</div>`;
+      } else if (m.type === 'file' && (m.mediaUrl || m.url)) {
+        const src = m.mediaUrl || m.url;
+        const safe = String(src).replace(/"/g, '&quot;');
+        const fname = escapeHtml(m.fileName || m.text || 'file');
+        const fsize = m.fileSize ? (' · ' + formatFileSize(m.fileSize)) : '';
+        const cap = m.text && m.text !== m.fileName ? `<div class="media-caption">${escapeHtml(m.text)}</div>` : '';
+        bodyHtml = `<div class="msg-file"><a href="${safe}" target="_blank" rel="noopener" download="${fname}" onclick="event.stopPropagation()" style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--bg3);border-radius:12px;text-decoration:none;color:var(--text);">
+          <span style="font-size:28px;">📄</span>
+          <span style="min-width:0;"><div style="font-weight:600;font-size:14px;word-break:break-all;">${fname}</div>
+          <div style="font-size:12px;color:var(--text2);">Файл${fsize}</div></span></a>${cap}</div>`;
       } else {
         bodyHtml = escapeHtml(m.text || '');
       }
@@ -2016,6 +2040,7 @@ function closeChat(fromPop) {
   var mainEl = document.getElementById('main');
   if (mainEl) mainEl.style.zIndex = '';
   try { renderChatList(); } catch (e) {}
+  try { ensureFabVisible(); } catch (e) {}
 
   // Системная «Назад» уже сделала history.back — историю не трогаем
   if (fromPop) return;
@@ -2066,14 +2091,20 @@ function toggleVoiceBtn() {
   var input = document.getElementById('msg-input');
   var sendBtn = document.getElementById('send-btn');
   var voiceBtn = document.getElementById('voice-btn');
-  var circleBtn = document.getElementById('circle-btn');
   var attachBtn = document.getElementById('attach-btn');
   var hasText = input && input.value.trim().length > 0;
   var hasAttach = !!pendingAttach;
+  if (isCurrentlyMuted(currentUser)) {
+    if (sendBtn) sendBtn.style.display = 'none';
+    if (voiceBtn) voiceBtn.style.display = 'none';
+    if (attachBtn) attachBtn.style.display = 'none';
+    updateMuteInputUI();
+    return;
+  }
   if (sendBtn) sendBtn.style.display = (hasText || hasAttach) ? 'flex' : 'none';
   if (voiceBtn) voiceBtn.style.display = (hasText || hasAttach) ? 'none' : 'flex';
-  if (circleBtn) circleBtn.style.display = (hasText || hasAttach) ? 'none' : 'flex';
   if (attachBtn) attachBtn.style.display = 'flex';
+  try { onTypingActivity(); } catch (e) {}
 }
 
 function formatRecTime(sec) {
@@ -2107,7 +2138,7 @@ async function toggleRecording() {
     return;
   }
   if (!currentChatId) return;
-  if (currentUser.mutedUntil && Date.now() < currentUser.mutedUntil) return showToast('Вы в муте','error');
+  if (isCurrentlyMuted(currentUser)) { updateMuteInputUI(); return; }
   if (currentChatId === 'news') return showToast('Публикация только через админку','error');
 
   try {
@@ -2215,6 +2246,7 @@ function sendVoiceMsg(dataUrl, duration) {
   
   const chatRef = db.collection('chats').doc(currentChatId);
   chatRef.collection('messages').add(msgData).then(() => {
+    try { clearMyTyping(); } catch(e){}
     cancelReply();
     const last = '🎤 Голосовое (' + formatRecTime(duration) + ')';
     const updateData = { lastMsg: last, lastTime: Date.now(), lastFrom: currentUser.username };
@@ -2247,44 +2279,11 @@ function playVoice(btn, audioSrc) {
 }
 
 // ===== Кружки (video notes) =====
-async function openCircleRecorder() {
-  try { var _chB = chatsCache.find(c => c.id === currentChatId); if (_chB && !canPostToChat(_chB)) return showToast(_chB.type==='channel'?'В канале писать могут только админы':'Чат заблокирован','error'); } catch(e) {}
+async function openCircleRecorder(){ /* circles removed */ }
 
-  if (!currentChatId) return;
-  if (currentUser.mutedUntil && Date.now() < currentUser.mutedUntil) return showToast('Вы в муте','error');
-  if (currentChatId === 'news') return showToast('Публикация только через админку','error');
-  if (isRecording) cancelRecording();
 
-  try {
-    circleStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'user', width: { ideal: 240 }, height: { ideal: 240 }, frameRate: { ideal: 15, max: 20 } },
-      audio: true
-    });
-    const preview = document.getElementById('circle-preview');
-    preview.srcObject = circleStream;
-    preview.muted = true;
-    document.getElementById('circle-overlay').classList.add('show');
-    document.getElementById('circle-timer').textContent = '0:00';
-    document.getElementById('circle-rec-btn').classList.remove('recording');
-    isCircleRecording = false;
-  } catch (err) {
-    console.error(err);
-    showToast('Нет доступа к камере', 'error');
-  }
-}
+function closeCircleRecorder(){ /* circles removed */ }
 
-function closeCircleRecorder() {
-  if (isCircleRecording) stopCircleRecord(true);
-  if (circleStream) {
-    circleStream.getTracks().forEach(t => t.stop());
-    circleStream = null;
-  }
-  const preview = document.getElementById('circle-preview');
-  if (preview) preview.srcObject = null;
-  document.getElementById('circle-overlay').classList.remove('show');
-  isCircleRecording = false;
-  clearInterval(circleTimerInterval);
-}
 
 function toggleCircleRecord() {
   if (isCircleRecording) {
@@ -2768,43 +2767,68 @@ function flyReaction(emoji, clientX, clientY) {
 function toggleReaction(msgId, emoji, ev) {
   if (!currentChatId || !currentUser || !msgId || !emoji) return;
   var me = currentUser.username;
+  var MAX_REACT = 3;
   var ref = db.collection('chats').doc(currentChatId).collection('messages').doc(msgId);
-  // Транзакция — без потери реакций при быстрых нажатиях, без лимита «3»
+
+  function copyReactions(raw) {
+    var reactions = {};
+    if (!raw || typeof raw !== 'object') return reactions;
+    Object.keys(raw).forEach(function (k) {
+      var v = raw[k];
+      if (Array.isArray(v)) {
+        reactions[k] = v.filter(function (u) { return typeof u === 'string' && u; }).slice();
+      } else if (v && typeof v === 'object') {
+        var arr = [];
+        Object.keys(v).forEach(function (key) {
+          if (typeof v[key] === 'string') arr.push(v[key]);
+          else if (v[key] === true || v[key] === 1) arr.push(key);
+        });
+        if (arr.length) reactions[k] = arr;
+      }
+    });
+    return reactions;
+  }
+
+  function myReactionKeys(reactions) {
+    return Object.keys(reactions).filter(function (k) {
+      return (reactions[k] || []).indexOf(me) >= 0;
+    });
+  }
+
+  function applyToggle(reactions) {
+    var arr = Array.isArray(reactions[emoji]) ? reactions[emoji].slice() : [];
+    var idx = arr.indexOf(me);
+    var added = false;
+    if (idx >= 0) {
+      // снять только СВОЮ реакцию — чужие остаются
+      arr.splice(idx, 1);
+      if (arr.length) reactions[emoji] = arr;
+      else delete reactions[emoji];
+    } else {
+      var mine = myReactionKeys(reactions);
+      if (mine.indexOf(emoji) < 0 && mine.length >= MAX_REACT) {
+        var drop = mine[0];
+        reactions[drop] = (reactions[drop] || []).filter(function (u) { return u !== me; });
+        if (!reactions[drop] || !reactions[drop].length) delete reactions[drop];
+      }
+      arr = Array.isArray(reactions[emoji]) ? reactions[emoji].slice() : [];
+      if (arr.indexOf(me) < 0) arr.push(me);
+      reactions[emoji] = arr;
+      added = true;
+    }
+    Object.keys(reactions).forEach(function (k) {
+      if (!Array.isArray(reactions[k]) || !reactions[k].length) delete reactions[k];
+    });
+    return { reactions: reactions, added: added };
+  }
+
   db.runTransaction(function (tx) {
     return tx.get(ref).then(function (doc) {
       if (!doc.exists) throw new Error('missing');
-      var data = doc.data() || {};
-      var raw = data.reactions || {};
-      var reactions = {};
-      // копируем безопасно
-      Object.keys(raw).forEach(function (k) {
-        if (Array.isArray(raw[k])) reactions[k] = raw[k].slice();
-        else if (raw[k] && typeof raw[k] === 'object') {
-          // на случай странного формата
-          try { reactions[k] = Object.keys(raw[k]).filter(function (u) { return !!raw[k][u]; }); } catch (e) {}
-        }
-      });
-      var arr = Array.isArray(reactions[emoji]) ? reactions[emoji].slice() : [];
-      var idx = arr.indexOf(me);
-      var added = false;
-      if (idx >= 0) {
-        arr.splice(idx, 1);
-      } else {
-        // как в Telegram: у пользователя одна реакция на сообщение — снимаем другие свои
-        Object.keys(reactions).forEach(function (k) {
-          reactions[k] = (reactions[k] || []).filter(function (u) { return u !== me; });
-          if (!reactions[k].length) delete reactions[k];
-        });
-        arr = [me];
-        added = true;
-      }
-      if (arr.length) reactions[emoji] = arr;
-      else delete reactions[emoji];
-      Object.keys(reactions).forEach(function (k) {
-        if (!Array.isArray(reactions[k]) || !reactions[k].length) delete reactions[k];
-      });
-      tx.update(ref, { reactions: reactions });
-      return added;
+      var reactions = copyReactions((doc.data() || {}).reactions);
+      var result = applyToggle(reactions);
+      tx.update(ref, { reactions: result.reactions });
+      return result.added;
     });
   }).then(function (added) {
     if (added) {
@@ -2814,27 +2838,11 @@ function toggleReaction(msgId, emoji, ev) {
     }
   }).catch(function (err) {
     console.error('reaction', err);
-    // fallback без транзакции (если rules/offline)
     ref.get().then(function (doc) {
       if (!doc.exists) throw new Error('missing');
-      var data = doc.data() || {};
-      var reactions = {};
-      var raw = data.reactions || {};
-      Object.keys(raw).forEach(function (k) {
-        if (Array.isArray(raw[k])) reactions[k] = raw[k].slice();
-      });
-      var arr = Array.isArray(reactions[emoji]) ? reactions[emoji].slice() : [];
-      var idx = arr.indexOf(me);
-      if (idx >= 0) arr.splice(idx, 1);
-      else {
-        Object.keys(reactions).forEach(function (k) {
-          reactions[k] = (reactions[k] || []).filter(function (u) { return u !== me; });
-          if (!reactions[k].length) delete reactions[k];
-        });
-        arr = [me];
-      }
-      if (arr.length) reactions[emoji] = arr; else delete reactions[emoji];
-      return ref.set({ reactions: reactions }, { merge: true });
+      var reactions = copyReactions((doc.data() || {}).reactions);
+      var result = applyToggle(reactions);
+      return ref.update({ reactions: result.reactions });
     }).catch(function (err2) {
       console.error('reaction fallback', err2);
       showToast(t('react_fail', 'Could not set reaction'), 'error');
@@ -3162,27 +3170,19 @@ function onAttachSelected(ev) {
   if (!file) return;
   var isImg = (file.type || '').indexOf('image/') === 0;
   var isVid = (file.type || '').indexOf('video/') === 0;
-  if (!isImg && !isVid) {
-    showToast('Только фото или видео', 'error');
-    return;
-  }
-  // лимиты: фото до 15 МБ (сжмём), видео до 40 МБ
-  if (isImg && file.size > 15 * 1024 * 1024) {
-    showToast('Фото слишком большое (макс. 15 МБ)', 'error');
-    return;
-  }
-  if (isVid && file.size > 40 * 1024 * 1024) {
-    showToast('Видео слишком большое (макс. 40 МБ)', 'error');
-    return;
-  }
+  var isFile = !isImg && !isVid;
+  if (isImg && file.size > 15 * 1024 * 1024) return showToast('Фото слишком большое (макс. 15 МБ)', 'error');
+  if (isVid && file.size > 40 * 1024 * 1024) return showToast('Видео слишком большое (макс. 40 МБ)', 'error');
+  if (isFile && file.size > 40 * 1024 * 1024) return showToast('Файл слишком большой (макс. 40 МБ)', 'error');
   try { if (pendingAttach && pendingAttach.previewUrl) URL.revokeObjectURL(pendingAttach.previewUrl); } catch (e) {}
-  var url = URL.createObjectURL(file);
+  var url = (isImg || isVid) ? URL.createObjectURL(file) : null;
   pendingAttach = {
     file: file,
-    kind: isImg ? 'photo' : 'video',
+    kind: isImg ? 'photo' : (isVid ? 'video' : 'file'),
     previewUrl: url,
-    name: file.name || (isImg ? 'photo.jpg' : 'video.mp4'),
-    size: file.size
+    name: file.name || (isImg ? 'photo.jpg' : (isVid ? 'video.mp4' : 'file')),
+    size: file.size,
+    mime: file.type || 'application/octet-stream'
   };
   var bar = document.getElementById('attach-preview');
   var th = document.getElementById('attach-thumb');
@@ -3190,13 +3190,13 @@ function onAttachSelected(ev) {
   var meta = document.getElementById('attach-meta');
   if (th) {
     if (isImg) th.innerHTML = '<img src="' + url + '" alt="">';
-    else th.innerHTML = '<video src="' + url + '" muted playsinline></video>';
+    else if (isVid) th.innerHTML = '<video src="' + url + '" muted playsinline></video>';
+    else th.innerHTML = '<div style="width:64px;height:64px;border-radius:10px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:28px;">📄</div>';
   }
   if (nm) nm.textContent = pendingAttach.name;
-  if (meta) meta.textContent = (isImg ? '📷 Фото' : '🎥 Видео') + ' · ' + formatFileSize(file.size);
+  if (meta) meta.textContent = (isImg ? '📷 Фото' : (isVid ? '🎥 Видео' : '📄 Файл')) + ' · ' + formatFileSize(file.size);
   if (bar) bar.classList.add('show');
   try { toggleVoiceBtn(); } catch (e) {}
-  // если поле пустое — показать кнопку отправки
   var sendBtn = document.getElementById('send-btn');
   var voiceBtn = document.getElementById('voice-btn');
   var circleBtn = document.getElementById('circle-btn');
@@ -3308,18 +3308,23 @@ function sendMediaMsg() {
     caption = (input && input.value || '').trim();
   } catch (e) {}
 
-  showToast(kind === 'photo' ? 'Отправка фото…' : 'Отправка видео…', 'info');
+  showToast(kind === 'photo' ? 'Отправка фото…' : (kind === 'video' ? 'Отправка видео…' : 'Отправка файла…'), 'info');
 
   var chatId = currentChatId;
   var ts = Date.now();
   var safeName = String(pendingAttach.name || 'file').replace(/[^\w.\-]+/g, '_').slice(0, 40);
   var path = 'chats/' + chatId + '/' + currentUser.username + '_' + ts + '_' + safeName;
 
-  var prepare = kind === 'photo'
-    ? compressImageFile(file, 1280, 0.72).then(function (blob) {
-        return { blob: blob, contentType: 'image/jpeg', path: path.replace(/\.[^.]+$/, '') + '.jpg' };
-      })
-    : Promise.resolve({ blob: file, contentType: file.type || 'video/mp4', path: path });
+  var prepare;
+  if (kind === 'photo') {
+    prepare = compressImageFile(file, 1280, 0.72).then(function (blob) {
+      return { blob: blob, contentType: 'image/jpeg', path: path.replace(/\.[^.]+$/, '') + '.jpg' };
+    });
+  } else if (kind === 'video') {
+    prepare = Promise.resolve({ blob: file, contentType: file.type || 'video/mp4', path: path });
+  } else {
+    prepare = Promise.resolve({ blob: file, contentType: file.type || 'application/octet-stream', path: path });
+  }
 
   return prepare.then(function (prep) {
     // Сначала Storage
@@ -3349,6 +3354,11 @@ function sendMediaMsg() {
       if (kind === 'video') {
         msgData.mime = file.type || 'video/mp4';
       }
+      if (kind === 'file') {
+        msgData.mime = file.type || 'application/octet-stream';
+        msgData.fileName = pendingAttach.name || 'file';
+        msgData.fileSize = file.size || 0;
+      }
       if (replyToMsgData) {
         msgData.replyTo = {
           id: replyToMsgData.id,
@@ -3359,7 +3369,8 @@ function sendMediaMsg() {
       var chatRef = db.collection('chats').doc(chatId);
       return chatRef.collection('messages').add(msgData).then(function () {
         var last = kind === 'photo' ? ('📷 Фото' + (caption ? ': ' + caption.slice(0, 40) : ''))
-          : ('🎥 Видео' + (caption ? ': ' + caption.slice(0, 40) : ''));
+          : (kind === 'video' ? ('🎥 Видео' + (caption ? ': ' + caption.slice(0, 40) : ''))
+          : ('📄 ' + ((pendingAttach && pendingAttach.name) || 'Файл')));
         chatRef.update({
           lastMsg: last,
           lastTime: Date.now(),
@@ -3384,7 +3395,7 @@ function sendMediaMsg() {
   }).catch(function (err) {
     console.error('sendMediaMsg', err);
     if (String(err && err.message) === 'storage' || String(err).indexOf('storage') >= 0) {
-      showToast('Видео: включи Firebase Storage (Rules). Фото можно без Storage.', 'error');
+      showToast('Нужен Firebase Storage для видео/файлов. Фото можно без Storage.', 'error');
     } else {
       showToast('Не удалось отправить медиа', 'error');
     }
@@ -3400,7 +3411,7 @@ function sendMsg(){
   }
   const text=input.value.trim(); 
   if(!text || !currentChatId) return;
-  if(currentUser.mutedUntil && Date.now() < currentUser.mutedUntil) return showToast('Вы в муте','error');
+  if (isCurrentlyMuted(currentUser)) { updateMuteInputUI(); return; }
   if(currentChatId === 'news') return showToast('Публикация только через админку','error');
   const _chatSend = chatsCache.find(c => c.id === currentChatId);
   if (_chatSend && !canPostToChat(_chatSend)) {
@@ -3806,6 +3817,88 @@ function isChatBlocked(chat) {
   return false;
 }
 
+
+var typingTimer = null;
+var typingClearTimer = null;
+var typingUnsub = null;
+var lastTypingSent = 0;
+
+function setTypingVisible(on, label) {
+  var el = document.getElementById('typing');
+  if (!el) return;
+  if (on) {
+    el.textContent = label || ((I18N[lang] || I18N.ru).typing || 'печатает...');
+    el.classList.add('show');
+    el.style.display = 'block';
+  } else {
+    el.classList.remove('show');
+    el.style.display = 'none';
+  }
+}
+
+function bindTypingForChat(chatId) {
+  try { if (typingUnsub) { typingUnsub(); typingUnsub = null; } } catch (e) {}
+  setTypingVisible(false);
+  if (!chatId || !currentUser) return;
+  typingUnsub = db.collection('chats').doc(chatId).onSnapshot(function (doc) {
+    if (!doc.exists || chatId !== currentChatId) return;
+    var data = doc.data() || {};
+    var typing = data.typing || {};
+    var now = Date.now();
+    var names = [];
+    Object.keys(typing).forEach(function (u) {
+      if (u === currentUser.username) return;
+      var ts = typing[u];
+      if (typeof ts === 'number' && now - ts < 5000) names.push(u);
+    });
+    if (!names.length) {
+      setTypingVisible(false);
+      return;
+    }
+    var label;
+    if (names.length === 1) {
+      var dn = getContactName(names[0]);
+      label = dn + ' ' + ((I18N[lang] || I18N.ru).typing || 'печатает...');
+    } else {
+      label = names.length + ' ' + ((I18N[lang] || I18N.ru).typing || 'печатают...');
+    }
+    setTypingVisible(true, label);
+  }, function (err) { console.warn('typing listen', err); });
+}
+
+function onTypingActivity() {
+  if (!currentChatId || !currentUser || isCurrentlyMuted(currentUser)) return;
+  var input = document.getElementById('msg-input');
+  if (!input || !input.value.trim()) {
+    // clear typing soon
+    return;
+  }
+  var now = Date.now();
+  if (now - lastTypingSent < 2000) return;
+  lastTypingSent = now;
+  var path = 'typing.' + currentUser.username;
+  var upd = {};
+  upd[path] = now;
+  db.collection('chats').doc(currentChatId).update(upd).catch(function () {
+    var o = { typing: {} };
+    o.typing[currentUser.username] = now;
+    db.collection('chats').doc(currentChatId).set(o, { merge: true }).catch(function () {});
+  });
+  if (typingClearTimer) clearTimeout(typingClearTimer);
+  typingClearTimer = setTimeout(function () {
+    clearMyTyping();
+  }, 4000);
+}
+
+function clearMyTyping() {
+  if (!currentChatId || !currentUser) return;
+  var path = 'typing.' + currentUser.username;
+  var upd = {};
+  upd[path] = firebase.firestore.FieldValue.delete();
+  db.collection('chats').doc(currentChatId).update(upd).catch(function () {});
+}
+
+
 function canPostToChat(chat) {
   if (!chat || !currentUser) return false;
   if (chat.id === 'news') return false;
@@ -3819,12 +3912,16 @@ function updateBlockedChatUI(chat) {
   const area = document.getElementById('input-area');
   if (!area) return;
   const bar = document.getElementById('blocked-bar');
+  // Мут: скрываем ввод, показываем таймер
+  if (updateMuteInputUI()) {
+    if (bar) bar.style.display = 'none';
+    return;
+  }
   if (!chat) {
     area.style.display = 'flex';
     if (bar) bar.style.display = 'none';
     return;
   }
-  // Каналы: писать только владелец/админы (как в Telegram)
   if (chat.type === 'channel' || chat.id === 'news') {
     const can = canPostToChat(chat);
     area.style.display = can ? 'flex' : 'none';
@@ -5266,9 +5363,114 @@ function grantBadge(type){
 }
 function postNews(){ const text=(document.getElementById('news-text').value||'').trim(); if(!text) return; db.collection('chats').doc('news').collection('messages').add({from:'system',text,time:Date.now()}); db.collection('chats').doc('news').update({lastMsg:text.slice(0,40),lastTime:Date.now(),lastFrom:'system'}).catch(()=>{}); document.getElementById('news-text').value=''; showToast('Опубликовано','success'); }
 
-function openModPanel(){ closeDrawer(); document.getElementById('mod-modal').style.display='flex'; }
+function openModPanel(){ closeDrawer(); try{renderMutedUsersList();}catch(e){}
+document.getElementById('mod-modal').style.display='flex'; }
 function replySupport(){ /* support removed */ }
-function doMute(h){ const uname=(document.getElementById('mute-user').value||'').trim().toLowerCase(); const u=usersCache.find(x=>x.username===uname); if(!u) return showToast('Не найден','error'); db.collection('users').doc(u.uid).update({mutedUntil:Date.now()+h*3600*1000}).then(()=>showToast('Мут на '+h+'ч','success')); }
+
+function formatMuteLeft(until) {
+  var ms = (until || 0) - Date.now();
+  if (ms <= 0) return null;
+  if (ms < 3600000) {
+    var mins = Math.max(1, Math.ceil(ms / 60000));
+    return mins + ' мин';
+  }
+  var totalH = Math.floor(ms / 3600000);
+  var days = Math.floor(totalH / 24);
+  var hours = totalH % 24;
+  if (days > 0) return days + ' д. ' + hours + ' ч.';
+  return Math.max(1, hours) + ' ч.';
+}
+
+function isCurrentlyMuted(user) {
+  var u = user || currentUser;
+  return !!(u && u.mutedUntil && Date.now() < u.mutedUntil);
+}
+
+function updateMuteInputUI() {
+  var area = document.getElementById('input-area');
+  var attachPrev = document.getElementById('attach-preview');
+  var muteBar = document.getElementById('mute-bar');
+  if (!muteBar) return;
+  if (!currentUser || !isCurrentlyMuted(currentUser)) {
+    muteBar.classList.remove('show');
+    muteBar.innerHTML = '';
+    return false;
+  }
+  var left = formatMuteLeft(currentUser.mutedUntil);
+  muteBar.innerHTML = 'Мут · осталось <b>' + (left || '…') + '</b>';
+  muteBar.classList.add('show');
+  if (area) area.style.display = 'none';
+  if (attachPrev) attachPrev.classList.remove('show');
+  try { clearAttach(); } catch (e) {}
+  return true;
+}
+
+var muteUiTimer = null;
+function startMuteUiTimer() {
+  if (muteUiTimer) clearInterval(muteUiTimer);
+  muteUiTimer = setInterval(function () {
+    if (!currentUser) return;
+    if (!isCurrentlyMuted(currentUser)) {
+      clearInterval(muteUiTimer);
+      muteUiTimer = null;
+      updateMuteInputUI();
+      try {
+        var chat = chatsCache.find(function (c) { return c.id === currentChatId; });
+        if (chat) updateBlockedChatUI(chat);
+        else {
+          var area = document.getElementById('input-area');
+          if (area && currentChatId) area.style.display = 'flex';
+        }
+      } catch (e) {}
+      return;
+    }
+    updateMuteInputUI();
+  }, 15000);
+}
+
+function doUnmute(uid) {
+  if (!uid) return;
+  db.collection('users').doc(uid).update({ mutedUntil: 0 }).then(function () {
+    showToast('Размучен', 'success');
+    renderMutedUsersList();
+  }).catch(function (e) {
+    console.error(e);
+    showToast('Ошибка', 'error');
+  });
+}
+
+function renderMutedUsersList() {
+  var box = document.getElementById('muted-users-list');
+  if (!box) return;
+  var now = Date.now();
+  var list = (usersCache || []).filter(function (u) {
+    return u && u.mutedUntil && u.mutedUntil > now;
+  }).sort(function (a, b) { return a.mutedUntil - b.mutedUntil; });
+  if (!list.length) {
+    box.innerHTML = '<div style="color:var(--text2);font-size:13px;padding:8px 0;">Нет</div>';
+    return;
+  }
+  box.innerHTML = list.map(function (u) {
+    var left = formatMuteLeft(u.mutedUntil) || '…';
+    var name = escapeHtml(u.username || '?');
+    return '<div class="muted-row"><div><b>@' + name + '</b><div style="font-size:12px;color:var(--text2);">осталось ' + left + '</div></div>' +
+      '<button type="button" onclick="doUnmute(\'' + u.uid + '\')">Размутить</button></div>';
+  }).join('');
+}
+
+function doMute(h) {
+  var uname = (document.getElementById('mute-user').value || '').trim().toLowerCase().replace('@', '');
+  var u = usersCache.find(function (x) { return x.username === uname; });
+  if (!u) return showToast('Не найден', 'error');
+  db.collection('users').doc(u.uid).update({ mutedUntil: Date.now() + h * 3600 * 1000 }).then(function () {
+    showToast('Мут на ' + h + 'ч', 'success');
+    renderMutedUsersList();
+  }).catch(function (e) {
+    console.error(e);
+    showToast('Ошибка', 'error');
+  });
+}
+
 function requestBan(){ const uname=(document.getElementById('ban-user').value||'').trim().toLowerCase().replace('@',''); const reason=(document.getElementById('ban-reason').value||'').trim(); const u=usersCache.find(x=>x.username===uname); if(!u||!reason) return showToast('Заполните','error'); db.collection('banreq').add({uid:u.uid, username:uname, reason, from:currentUser.username, time:Date.now()}).then(()=>showToast('Запрос отправлен','success')).catch(e=>showToast('Ошибка: '+(e.message||e),'error')); }
 function closeModal(id){ const el=document.getElementById(id); if(el) el.style.display='none'; }
 function closeAllModals(){ ['settings-modal','profile-modal','admin-login-modal','admin-modal','mod-modal','create-modal','info-modal','uverif-modal','search-people-modal','wallpaper-modal','pass-change-modal','legal-modal'].forEach(closeModal); }
